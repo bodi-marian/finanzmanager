@@ -42,7 +42,11 @@ video{display:block;height:min(62vh,640px);height:min(62svh,640px);max-width:100
 .hint{background:var(--card);border-radius:20px;padding:16px 18px;margin-top:16px;font-size:15px;color:var(--ink2)}
 .hint b{color:var(--ink)}
 .privacy{margin:16px 2px 0;font-size:14px;color:var(--ink2)}
-.privacy a{color:var(--accent)}
+.privacy a,.privacy span{color:var(--accent)}
+.privacy summary{list-style:none;cursor:pointer;padding:10px 0}
+.privacy summary::-webkit-details-marker{display:none}
+.privacy span{text-decoration:underline;white-space:nowrap}
+.privacy[open] span{display:none}
 button{font:inherit;font-weight:600;color:var(--accent);background:none;border:0;min-height:44px;padding:0;cursor:pointer}
 </style>
 </head>
@@ -57,7 +61,10 @@ button{font:inherit;font-weight:600;color:var(--accent);background:none;border:0
   <p><b>Installieren klappt am besten in Safari.</b> Hat sich diese Seite in einer anderen App geöffnet, kopiere den Link und füge ihn in Safari ein.</p>
   <button type="button" id="copy">Link kopieren</button>
 </div>
-<p class="privacy">Diese Anleitungsseite zählt Besuche und Klicks auf „Weiter zur App“ mit <a href="https://www.goatcounter.com/help/privacy">GoatCounter</a>, ohne Cookies. Erfasst werden auch die Herkunftsseite, Browser, System, Sprache, Bildschirmbreite und Land. Die App selbst zählt nichts.</p>
+<details class="privacy">
+  <summary>Diese Seite zählt Besuche ohne Cookies. In der App wird nichts gezählt. <span>Mehr dazu</span></summary>
+  <p>Gezählt werden Besuche dieser Seite und Klicks auf „Weiter zur App“, mit dem Dienst <a href="https://www.goatcounter.com/help/privacy">GoatCounter</a>. Erfasst werden dabei auch Herkunftsseite, Browser, System, Sprache, Bildschirmbreite und Land. Deine IP-Adresse nutzt GoatCounter nur kurz, um das Land und wiederholte Besuche zu erkennen, und speichert sie nicht.</p>
+</details>
 <script>
 const btn = document.getElementById('copy'), link = new URL('./', location.href).href;
 btn.onclick = async () => {
