@@ -6,7 +6,7 @@
 
 <p align="center">
   Einnahmen, Ausgaben und Erspartes im Blick, als Web-App für das iPhone.<br>
-  <a href="https://bodi-marian.github.io/finanzmanager/"><strong>App öffnen</strong></a>
+  <a href="https://bodi-marian.github.io/finanzmanager/anleitung/"><strong>Video ansehen und App installieren</strong></a>
 </p>
 
 ![Vier Ansichten der App mit Beispieldaten: Übersicht, Tortendiagramm, Sparkonten und das Formular im rosa Design](docs/vorschau.png)
@@ -28,8 +28,8 @@ Alle Zahlen in den Bildern sind Beispieldaten.
 ## Auf dem iPhone installieren
 
 <p align="center">
-  <a href="https://bodi-marian.github.io/finanzmanager/docs/installation.mp4"><img src="docs/installation.jpg" width="240" alt="Installationsvideo abspielen"></a><br>
-  <a href="https://bodi-marian.github.io/finanzmanager/docs/installation.mp4"><strong>Video ansehen</strong></a> (92 Sekunden, ohne Ton)
+  <a href="https://bodi-marian.github.io/finanzmanager/anleitung/"><img src="docs/installation.jpg" width="240" alt="Installationsvideo abspielen"></a><br>
+  <a href="https://bodi-marian.github.io/finanzmanager/anleitung/"><strong>Zuerst das Video ansehen</strong></a> (92 Sekunden, ohne Ton), darunter geht es zur App
 </p>
 
 Oder Schritt für Schritt:
@@ -60,6 +60,7 @@ Die App ist eine einzelne HTML-Datei mit eingebettetem CSS und JavaScript, ohne 
 | Pfad | Inhalt |
 | --- | --- |
 | `index.html` | die komplette App |
+| `anleitung/` | Seite mit Installationsvideo und Knopf zur App |
 | `icons/` | die vier App-Icons |
 | `docs/` | Bilder und Installationsvideo für diese README |
 
