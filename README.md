@@ -17,7 +17,7 @@ Alle Zahlen in den Bildern sind Beispieldaten.
 
 - **Übersicht** für Monat und Jahr: was übrig ist, was ausgegeben und gespart wurde, dazu ein Tortendiagramm nach Kategorien
 - **Monatsbudget**, das sich aus den eingetragenen Einnahmen berechnet
-- **Kategorien** mit Hauptgruppen und Unterkategorien, eigene Namen und Symbole möglich
+- **Kategorien** mit Hauptgruppen und Unterkategorien, zum Beispiel Leasing, Kfz-Versicherung und Tanken / Laden unter Mobilität, eigene Namen und Symbole möglich
 - **Wiederholungen** für Gehalt, Miete, Abos oder Sparbeträge: wöchentlich, monatlich, vierteljährlich oder jährlich
 - **Sparkonten** mit Zinsen und ein **Schließfach** für Wertgegenstände, bei Gold mit aktuellem Materialwert und Gewinn oder Verlust
 - **Goldpreis** in Euro pro Gramm und Feinunze
@@ -26,6 +26,13 @@ Alle Zahlen in den Bildern sind Beispieldaten.
 - **Designs** in Hell, Dunkel und Rosa, dazu vier App-Icons
 
 ## Auf dem iPhone installieren
+
+<p align="center">
+  <a href="https://bodi-marian.github.io/finanzmanager/docs/installation.mp4"><img src="docs/installation.jpg" width="240" alt="Installationsvideo abspielen"></a><br>
+  <a href="https://bodi-marian.github.io/finanzmanager/docs/installation.mp4"><strong>Video ansehen</strong></a> (92 Sekunden, ohne Ton)
+</p>
+
+Oder Schritt für Schritt:
 
 1. Öffne <https://bodi-marian.github.io/finanzmanager/> in **Safari**.
 2. Tippe auf das Paletten-Symbol und wähle Design und App-Icon.
@@ -54,7 +61,7 @@ Die App ist eine einzelne HTML-Datei mit eingebettetem CSS und JavaScript, ohne 
 | --- | --- |
 | `index.html` | die komplette App |
 | `icons/` | die vier App-Icons |
-| `docs/` | Bilder für diese README |
+| `docs/` | Bilder und Installationsvideo für diese README |
 
 Zum Ausprobieren auf dem eigenen Rechner:
 

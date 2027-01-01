@@ -146,10 +146,12 @@ nav [aria-current]{color:var(--accent)}
 .codefield{width:100%;min-height:54px;border:1px solid var(--line);border-radius:14px;background:var(--card);text-align:center;font-size:20px;letter-spacing:.06em;margin-top:12px;text-transform:uppercase}
 .code{font:600 24px/1.3 ui-monospace,Menlo,monospace;text-align:center;letter-spacing:.04em;padding:8px 0;-webkit-user-select:text;user-select:text}
 
-.subs{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
-.subs button{min-height:40px;padding:0 13px;border-radius:20px;background:var(--fill);font-size:15px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.subs{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.subs button{display:flex;align-items:center;gap:8px;min-width:0;min-height:44px;padding:5px 11px;border-radius:14px;background:var(--fill);font-size:15px;line-height:1.2;text-align:left}
+.subs svg{flex:none}
+.subs span{min-width:0;overflow-wrap:anywhere}
 .subs [aria-checked=true]{background:var(--accent);color:var(--on-accent);font-weight:600}
-.subs [data-newsub]{background:none;color:var(--accent);font-weight:500;padding:0 6px}
+.subs [data-newsub]{background:none;color:var(--accent);font-weight:500}
 .stats button.row{width:100%;align-items:center;text-align:left;min-height:52px}
 .stats button.row span{flex:1}.stats button.row svg{color:var(--ink2);flex:none;margin-left:-4px}
 .iconbtn:disabled{opacity:.3}
@@ -584,7 +586,7 @@ const ICONS = {
   'coffee':['Kaffee', '<path d="M10 2v2"/><path d="M14 2v2"/><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/><path d="M6 2v2"/>'],
   'wine':['Getränke', '<path d="M8 22h8"/><path d="M7 10h10"/><path d="M12 15v7"/><path d="M12 15a5 5 0 0 0 5-5c0-2-.5-4-2-8H9c-1.5 4-2 6-2 8a5 5 0 0 0 5 5"/>'],
   'wrench':['Werkzeug', '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z"/>'],
-  'fuel':['Tanken', '<path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0v-6.998a2 2 0 0 0-.59-1.42L18 5"/><path d="M14 21V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v16"/><path d="M2 21h13"/><path d="M3 9h11"/>'],
+  'fuel':['Zapfsäule', '<path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0v-6.998a2 2 0 0 0-.59-1.42L18 5"/><path d="M14 21V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v16"/><path d="M2 21h13"/><path d="M3 9h11"/>'],
   'bike':['Fahrrad', '<path d="M12 17.5v-2.672a2 2 0 0 0-.586-1.414l-2.006-2.006a.5.5 0 0 1 .053-.754l3.116-2.337a.5.5 0 0 1 .716.123l1.113 1.67a2 2 0 0 0 1.664.89H17"/><circle cx="16" cy="5" r="1" fill="currentColor"/><circle cx="18.5" cy="17.5" r="3.5"/><circle cx="5.5" cy="17.5" r="3.5"/>'],
   'zap':['Strom', '<path d="M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z"/>'],
   'sofa':['Möbel', '<path d="M20 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v3"/><path d="M2 16a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5a2 2 0 0 0-4 0v1.5a.5.5 0 0 1-.5.5h-11a.5.5 0 0 1-.5-.5V11a2 2 0 0 0-4 0z"/><path d="M4 18v2"/><path d="M20 18v2"/><path d="M12 4v9"/>'],
@@ -601,7 +603,7 @@ const ICONS = {
   'tag':['Etikett', '<path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/>']
 };
 const CATS = {
-  essen:   ['Essen',     '<path d="M7 3v7a2 2 0 0 1-4 0V3M5 12v9M5 3v5M19 21V3c-3 1-4 4-4 7v4h4"/>'],
+  essen:   ['Restaurant','<path d="M7 3v7a2 2 0 0 1-4 0V3M5 12v9M5 3v5M19 21V3c-3 1-4 4-4 7v4h4"/>'],
   einkauf: ['Einkauf',   '<path d="M6 8h12l1 13H5zM9 8V6a3 3 0 0 1 6 0v2"/>'],
   wohnen:  ['Wohnen',    '<path d="M3 11l9-8 9 8M5 9.5V21h14V9.5M10 21v-6h4v6"/>'],
   mobil:   ['Mobilität', '<path d="M5 11l2-6h10l2 6M3 11h18v7H3zM6 18v2M18 18v2M7 14.5h.01M17 14.5h.01"/>'],
@@ -616,7 +618,10 @@ const CATS = {
   miete:     ['Miete',        ICONS['key-round'][1], false, 'wohnen'],
   strom:     ['Strom',        ICONS.zap[1],          false, 'wohnen'],
   internet:  ['Internet',     ICONS.wifi[1],         false, 'wohnen'],
-  tanken:    ['Tanken',       ICONS.fuel[1],         false, 'mobil'],
+  tanken:    ['Tanken / Laden',   ICONS.fuel[1],    false, 'mobil'],
+  leasing:   ['Leasing',          ICONS.car[1],     false, 'mobil'],
+  kfzvers:   ['Kfz-Versicherung', ICONS.shield[1],  false, 'mobil'],
+  kfzsteuer: ['Kfz-Steuer',       ICONS.receipt[1], false, 'mobil'],
   reparatur: ['Reparaturen',  ICONS.wrench[1],       false, 'mobil'],
   bahn:      ['Bus und Bahn', ICONS.bus[1],          false, 'mobil']
 };
@@ -689,9 +694,9 @@ const KEY = 'finanzmanager.v1', GOLD_KEY = 'finanzmanager.gold';
 const emptyState = () => ({budgets:{}, goal:{name:'', target:0}, entries:[], repeats:[], cats:[], accounts:[], theme:'auto', lastBackup:null});
 
 /* Geprüfte Kategorie, Notiz und Konto eines Eintrags oder einer Wiederholung */
-function labels(e, st) {
-  const cats = catsOf(e.type, st);
-  let cat = cats ? (Object.hasOwn(cats, e.cat) ? e.cat : 'sonst') : null;
+function labels(e, st, same = {}) {
+  const cats = catsOf(e.type, st), want = Object.hasOwn(same, e.cat) ? same[e.cat] : e.cat;
+  let cat = cats ? (Object.hasOwn(cats, want) ? want : 'sonst') : null;
   /* Ältere Daten: freie Bezeichnung einer Einnahme wird zur eigenen Kategorie */
   if (e.type === 'income' && cat === 'sonst' && e.name) {
     const name = String(e.name).slice(0, 40); cat = nameId(name);
@@ -711,6 +716,14 @@ function clean(raw) {
     if (!c || !/^c[a-z0-9]{6,39}$/.test(c.id) || !['expense','income'].includes(c.type) || !c.name || s.cats.some(x => x.id === c.id)) continue;
     s.cats.push({id:c.id, type:c.type, name:text(c.name, 40), icon:Object.hasOwn(ICONS, c.icon) ? c.icon : 'tag', hidden:!!c.hidden, parent:c.type === 'expense' && typeof c.parent === 'string' ? c.parent : ''});
   }
+  /* Eigene Ausgabenkategorie, die es inzwischen fest gibt (z. B. Leasing unter Mobilität): in die feste überführen */
+  const same = {};
+  for (const c of s.cats) if (c.type === 'expense') {
+    const fixed = Object.keys(CATS).find(k => CATS[k][0].toLowerCase() === c.name.trim().toLowerCase() && (CATS[k][3] || '') === c.parent);
+    if (fixed) same[c.id] = fixed;
+  }
+  s.cats = s.cats.filter(c => !Object.hasOwn(same, c.id));
+  for (const c of s.cats) if (Object.hasOwn(same, c.parent)) c.parent = same[c.parent];
   /* Hauptgruppe muss es geben und darf selbst keine haben (nur zwei Ebenen) */
   const tops = new Set([...Object.keys(CATS).filter(k => !CATS[k][3]), ...s.cats.filter(c => c.type === 'expense' && !c.parent).map(c => c.id)]);
   for (const c of s.cats) if (c.parent && !tops.has(c.parent)) c.parent = '';
@@ -727,14 +740,14 @@ function clean(raw) {
   for (const q of Array.isArray(raw.repeats) ? raw.repeats : []) {
     if (!q || !/^[a-z0-9]{1,30}$/.test(q.id) || !Object.hasOwn(RHYTHMS, q.every) || !['expense','income','saving'].includes(q.type) || !okAmt(q.amount)
       || !validDay(q.start) || q.start < '2000' || !validDay(q.done) || s.repeats.some(x => x.id === q.id)) continue;
-    s.repeats.push({id:q.id, every:q.every, start:q.start, done:q.done, ended:!!q.ended, type:q.type, amount:q.amount, ...labels(q, s)});
+    s.repeats.push({id:q.id, every:q.every, start:q.start, done:q.done, ended:!!q.ended, type:q.type, amount:q.amount, ...labels(q, s, same)});
   }
   for (const e of raw.entries) {
     if (!e || !okAmt(e.amount) || !validDay(e.date) || !['expense','income','saving'].includes(e.type)) continue;
     let id = /^[a-z0-9]{1,40}$/.test(e.id) ? e.id : newId();
     if (ids.has(id)) id = newId();
     ids.add(id);
-    s.entries.push({id, type:e.type, amount:e.amount, date:e.date, ...labels(e, s), ...(s.repeats.some(q => q.id === e.rid) ? {rid:e.rid} : {})});
+    s.entries.push({id, type:e.type, amount:e.amount, date:e.date, ...labels(e, s, same), ...(s.repeats.some(q => q.id === e.rid) ? {rid:e.rid} : {})});
   }
   if (['auto','light','dark','pink'].includes(raw.theme)) s.theme = raw.theme;
   if (typeof raw.lastBackup === 'string' && !isNaN(Date.parse(raw.lastBackup))) s.lastBackup = raw.lastBackup;
@@ -991,7 +1004,7 @@ function renderForm() {
   $('subs').hidden = type !== 'expense' || top === 'sonst';
   if (type === 'expense') {
     const subs = Object.entries(cats).filter(([k, c]) => c[3] === top && (!c[2] || k === chosen));
-    $('subs').innerHTML = (subs.length ? [[top, ['Allgemein']], ...subs].map(([k, c]) => `<button type="button" role="radio" aria-checked="${k === chosen}" data-sub="${k}">${esc(c[0])}</button>`).join('') : '') +
+    $('subs').innerHTML = (subs.length ? [[top, ['Allgemein', cats[top][1]]], ...subs].map(([k, c]) => `<button type="button" role="radio" aria-checked="${k === chosen}" data-sub="${k}">${svg(c[1], 18)}<span>${esc(c[0])}</span></button>`).join('') : '') +
       `<button type="button" id="newSub" data-newsub="${top}">+ Unterkategorie</button>`;
   }
   const own = state.cats.find(c => c.id === chosen);
