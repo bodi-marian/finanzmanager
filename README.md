@@ -19,7 +19,7 @@ Alle Zahlen in den Bildern sind Beispieldaten.
 - **Monatsbudget**, das sich aus den eingetragenen Einnahmen berechnet
 - **Kategorien** mit Hauptgruppen und Unterkategorien, zum Beispiel Leasing, Kfz-Versicherung und Tanken / Laden unter Mobilität, eigene Namen und Symbole möglich
 - **Wiederholungen** für Gehalt, Miete, Abos oder Sparbeträge: wöchentlich, monatlich, vierteljährlich oder jährlich
-- **Sparkonten** mit Zinsen und ein **Schließfach** für Wertgegenstände, bei Gold mit aktuellem Materialwert und Gewinn oder Verlust
+- **Sparkonten** mit Zinsen und ein **Schließfach** für Wertgegenstände, bei Gold mit aktuellem Materialwert und Gewinn oder Verlust. Bekannte Goldmünzen wie Krügerrand und Maple Leaf sowie Barren lassen sich nach Größe und Anzahl auswählen
 - **Goldpreis** in Euro pro Gramm und Feinunze
 - **Face-ID-Sperre** per Passkey, freiwillig
 - **Backup** als Datei exportieren und importieren
