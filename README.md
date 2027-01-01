@@ -1,0 +1,69 @@
+<p align="center">
+  <img src="icons/glas-dunkel.png" width="96" alt="App-Icon: Glas mit Münzen und Geldscheinen">
+</p>
+
+<h1 align="center">Finanzmanager</h1>
+
+<p align="center">
+  Einnahmen, Ausgaben und Erspartes im Blick, als Web-App für das iPhone.<br>
+  <a href="https://bodi-marian.github.io/finanzmanager/"><strong>App öffnen</strong></a>
+</p>
+
+![Vier Ansichten der App mit Beispieldaten: Übersicht, Tortendiagramm, Sparkonten und das Formular im rosa Design](docs/vorschau.png)
+
+Alle Zahlen in den Bildern sind Beispieldaten.
+
+## Funktionen
+
+- **Übersicht** für Monat und Jahr: was übrig ist, was ausgegeben und gespart wurde, dazu ein Tortendiagramm nach Kategorien
+- **Monatsbudget**, das sich aus den eingetragenen Einnahmen berechnet
+- **Kategorien** mit Hauptgruppen und Unterkategorien, eigene Namen und Symbole möglich
+- **Wiederholungen** für Gehalt, Miete, Abos oder Sparbeträge: wöchentlich, monatlich, vierteljährlich oder jährlich
+- **Sparkonten** mit Zinsen und ein **Schließfach** für Wertgegenstände, bei Gold mit aktuellem Materialwert und Gewinn oder Verlust
+- **Goldpreis** in Euro pro Gramm und Feinunze
+- **Face-ID-Sperre** per Passkey, freiwillig
+- **Backup** als Datei exportieren und importieren
+- **Designs** in Hell, Dunkel und Rosa, dazu vier App-Icons
+
+## Auf dem iPhone installieren
+
+1. Öffne <https://bodi-marian.github.io/finanzmanager/> in **Safari**.
+2. Tippe auf das Paletten-Symbol und wähle Design und App-Icon.
+3. Tippe auf **Teilen** und dann auf **Zum Home-Bildschirm**.
+4. Öffne die App vom Home-Bildschirm und trage erst dort deine Daten ein. Safari und die installierte App speichern getrennt.
+
+Updates lädt die App beim Öffnen. Siehst du eine Neuerung noch nicht, schließe die App ganz und öffne sie neu.
+
+## Deine Daten
+
+- Alle Einträge liegen nur im Speicher der App auf deinem Gerät. Es gibt kein Konto und keinen Server für deine Daten.
+- **Löschst du die App vom Home-Bildschirm, sind auch die Daten weg.** Exportiere deshalb regelmäßig ein Backup über die Einstellungen.
+- Daten und Backup-Dateien sind nicht verschlüsselt. Die Face-ID-Sperre verdeckt nur die Anzeige. Trage keine PINs oder Passwörter ein.
+- Für den Goldpreis fragt die App [gold-api.com](https://gold-api.com) ab, ersatzweise [CoinGecko](https://www.coingecko.com). Finanzdaten werden dabei nicht übertragen.
+- Die App rechnet Zinsen vor Steuern. Der Goldwert ist der reine Materialwert und kein Ankaufspreis.
+
+## Feedback
+
+Vorschläge und Fehler kannst du über das Sprechblasen-Symbol oben in der App senden. Es öffnet ein Google-Formular.
+
+## Technik
+
+Die App ist eine einzelne HTML-Datei mit eingebettetem CSS und JavaScript, ohne Frameworks und ohne Build-Schritt. Veröffentlicht wird sie über GitHub Pages.
+
+| Pfad | Inhalt |
+| --- | --- |
+| `index.html` | die komplette App |
+| `icons/` | die vier App-Icons |
+| `docs/` | Bilder für diese README |
+
+Zum Ausprobieren auf dem eigenen Rechner:
+
+```sh
+git clone https://github.com/bodi-marian/finanzmanager.git
+cd finanzmanager
+python3 -m http.server 8000
+```
+
+Danach <http://localhost:8000> im Browser öffnen.
+
+Ein Teil der Symbole stammt von [Lucide](https://lucide.dev) (ISC-Lizenz).

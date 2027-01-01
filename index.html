@@ -1,0 +1,1606 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Finanzen</title>
+<meta name="description" content="Persönlicher Finanzmanager: Budget, Ausgaben, Sparen und Goldpreis.">
+<!-- Home-Bildschirm: Vollbild ohne Safari-Leisten -->
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Finanzen">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="format-detection" content="telephone=no">
+<meta name="theme-color" content="#f2f2f7">
+<!-- Der Ordner "icons" muss neben dieser Datei liegen. Die Auswahl setzt setIcon() weiter unten. -->
+<link rel="apple-touch-icon" href="icons/glas-dunkel.png">
+<link rel="icon" href="icons/glas-dunkel.png">
+<style>
+:root{
+  --bg:#f2f2f7; --card:#fff; --fill:#e9e9ee; --line:#dcdce1;
+  --ink:#111114; --ink2:#5d5d66;
+  --accent:#1a66b5; --on-accent:#fff; --danger:#c4281c;
+  --p0:#9a9aa3; --p1:#257de0; --p2:#f47230; --p3:#00b894; --p4:#f2a600; --p5:#ee7fac; --p6:#008a17;
+  --income:#1b7a43; --spent:#d95f2b; --saved:#1f7ac9; --gold:#b07908;
+  --bar:rgba(250,250,252,.86);
+  color-scheme:light;
+}
+:root[data-theme=dark]{
+  --bg:#000; --card:#1c1c1e; --fill:#2c2c2f; --line:#38383c;
+  --ink:#f5f5f7; --ink2:#a5a5ae;
+  --accent:#6db3f5; --on-accent:#06223d; --danger:#ff7a70;
+  --p0:#77777f; --p1:#338ced; --p2:#e76624; --p3:#00a888; --p4:#d28e05; --p5:#e24d8b; --p6:#0aac23;
+  --income:#5fd08a; --spent:#e0703f; --saved:#3a8ee0; --gold:#e3b04b;
+  --bar:rgba(22,22,24,.86);
+  color-scheme:dark;
+}
+:root[data-theme=pink]{
+  --bg:#fdeef4; --card:#fff; --fill:#fae0ea; --line:#f1d2df;
+  --ink:#2b1420; --ink2:#7b5265;
+  --accent:#b8256b; --danger:#b3261e;
+  --spent:#d6337c; --saved:#6b5bd0;
+  --bar:rgba(255,246,250,.88);
+}
+*{box-sizing:border-box;margin:0;-webkit-tap-highlight-color:transparent}
+[hidden]{display:none!important}
+html{background:var(--bg);-webkit-text-size-adjust:100%}
+body{
+  font:17px/1.4 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;
+  color:var(--ink);background:var(--bg);min-height:100dvh;
+  padding:env(safe-area-inset-top) env(safe-area-inset-right) calc(84px + env(safe-area-inset-bottom)) env(safe-area-inset-left);
+}
+.wrap{max-width:560px;margin:0 auto;padding:0 16px}
+button,input,select{font:inherit;color:inherit}
+button{border:0;background:none;cursor:pointer;touch-action:manipulation}
+button:active{opacity:.6}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+svg{display:block}
+.num{font-variant-numeric:tabular-nums}
+.muted{color:var(--ink2)}
+.small{font-size:15px}
+a{color:var(--accent)}
+
+/* Kopf */
+header{display:flex;align-items:center;gap:4px;padding:14px 0 10px}
+h1{font-size:clamp(25px,8vw,32px);white-space:nowrap;line-height:1.15;letter-spacing:-.02em;flex:1}
+.iconbtn{width:44px;height:44px;display:grid;place-items:center;color:var(--accent);border-radius:50%}
+
+/* Karten */
+.card{background:var(--card);border-radius:20px;padding:18px;margin-bottom:12px}
+.card h2{font-size:17px;font-weight:600}
+.hero-num{font-size:clamp(38px,12.5vw,54px);line-height:1.1;font-weight:700;letter-spacing:-.035em;margin:2px 0 4px;white-space:nowrap}
+.hero-num.long{font-size:clamp(28px,9vw,40px)}
+.neg{color:var(--danger)}
+.meter{display:flex;gap:2px;height:14px;border-radius:7px;background:var(--fill);overflow:hidden;margin:18px 0 10px}
+.meter i{display:block;height:100%;flex:none;transition:width .35s ease}
+.meter .s{background:var(--spent)} .meter .v{background:var(--saved)}
+.row{display:flex;justify-content:space-between;align-items:baseline;gap:12px}
+.key{display:flex;align-items:center;gap:8px}
+.key::before{content:"";width:10px;height:10px;border-radius:3px;background:var(--c);flex:none}
+.stats .row{padding:12px 0;border-top:1px solid var(--line)}
+.stats .row:first-child{border:0;padding-top:0}.stats .row:last-child{padding-bottom:0}
+.stats b{font-size:22px;letter-spacing:-.02em;white-space:nowrap}
+.linkbtn{color:var(--accent);min-height:44px;padding:0 4px;margin:-11px -4px;font-weight:500}
+.pair{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin:12px 0}
+.pair b{display:block;font-size:clamp(21px,6.4vw,26px);letter-spacing:-.025em;white-space:nowrap}
+.goldmark{width:22px;height:14px;color:var(--gold)}
+.notice{background:var(--fill);border-radius:12px;padding:12px;font-size:15px;margin-top:10px}
+
+/* Formular */
+.seg{display:flex;background:var(--fill);border-radius:12px;padding:3px;margin-bottom:12px}
+.seg button{flex:1;min-height:42px;border-radius:10px;font-weight:500;font-size:16px;padding:0 6px}
+.seg [aria-pressed=true]{background:var(--card);font-weight:600;box-shadow:0 1px 4px rgba(0,0,0,.14)}
+[data-theme=dark] .seg [aria-pressed=true]{background:#56565c}
+.amount{display:flex;align-items:baseline;justify-content:center;gap:8px;font-weight:700;letter-spacing:-.03em}
+.amount input{width:100%;min-width:0;border:0;background:none;text-align:right;font-size:52px;line-height:1.2;font-weight:700;letter-spacing:-.03em;outline:0;padding:0}
+.amount span{font-size:34px;color:var(--ink2)}
+.amount:focus-within{box-shadow:0 2px 0 var(--accent)}
+::placeholder{color:var(--ink2);opacity:.6}
+.cats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.cats button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:72px;border-radius:14px;background:var(--fill);font-size:13px;padding:6px 1px}
+.cats .nm{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cats [aria-checked=true]{background:var(--accent);color:var(--on-accent);font-weight:600}
+.cats.three{grid-template-columns:repeat(3,1fr)}
+.field{display:flex;align-items:center;gap:14px;min-height:50px;border-top:1px solid var(--line)}
+.field:first-child,.field[hidden]:first-child+.field{border:0}
+.field label{flex:none}
+.field input{flex:1;min-width:0;border:0;background:none;text-align:right;min-height:48px;outline-offset:-2px;border-radius:8px;-webkit-appearance:none;appearance:none}
+select{flex:1;min-width:0;border:0;background:none;color:var(--accent);text-align:right;text-align-last:right;min-height:48px;-webkit-appearance:none;appearance:none;border-radius:8px}
+input[type=date]::-webkit-date-and-time-value{text-align:right}
+.list{padding:2px 18px}
+.primary{display:block;width:100%;min-height:52px;border-radius:15px;background:var(--accent);color:var(--on-accent);font-weight:600;margin-top:12px}
+.second{display:block;width:100%;min-height:50px;border-radius:15px;background:var(--fill);font-weight:500;margin-top:10px}
+.danger{color:var(--danger)}
+.err{color:var(--danger);font-size:15px;margin:8px 2px 0}
+
+/* Verlauf */
+.month{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
+.month strong{font-size:19px}
+.day{display:flex;justify-content:space-between;padding:10px 4px 7px;font-size:15px;color:var(--ink2)}
+.entry{display:flex;align-items:center;gap:12px;width:100%;text-align:left;min-height:62px;padding:8px 0;border-top:1px solid var(--line)}
+.entry:first-child{border:0}
+.entry .ic{width:38px;height:38px;border-radius:11px;background:var(--fill);display:grid;place-items:center;flex:none}
+.entry .tx{flex:1;min-width:0}
+.entry .tx span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.entry b{font-weight:600;white-space:nowrap}
+.sv{color:var(--accent)} .inc{color:var(--income)} .au{color:var(--gold)}
+.entry .tx .wraps{white-space:normal;overflow-wrap:anywhere}
+.empty{text-align:center;padding:36px 18px}
+.empty p{margin:4px 0 6px}
+
+/* Tab Bar */
+nav{position:fixed;inset:auto 0 0;background:var(--bar);-webkit-backdrop-filter:blur(20px) saturate(1.6);backdrop-filter:blur(20px) saturate(1.6);border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom);z-index:5}
+nav div{display:flex;max-width:560px;margin:0 auto}
+nav button{flex:1;min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;font-size:12px;font-weight:500;color:var(--ink2)}
+nav [aria-current]{color:var(--accent)}
+
+/* Sperre: verdeckt alles, auch offene Blätter */
+#lock{position:fixed;inset:0;z-index:20;background:var(--bg);display:none;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:24px;overflow:auto}
+#lock>*{width:100%;max-width:360px}
+#lock .lockic{width:64px;color:var(--accent);margin-bottom:14px}
+#lock h2{font-size:24px;letter-spacing:-.02em;margin-bottom:6px}
+#lock .linkbtn{margin:10px 0 0}
+[data-locked] #lock{display:flex}
+[data-locked=cover] #lock>*{visibility:hidden}
+[data-locked] :is(.wrap,nav,dialog,#toast){display:none!important}
+.codefield{width:100%;min-height:54px;border:1px solid var(--line);border-radius:14px;background:var(--card);text-align:center;font-size:20px;letter-spacing:.06em;margin-top:12px;text-transform:uppercase}
+.code{font:600 24px/1.3 ui-monospace,Menlo,monospace;text-align:center;letter-spacing:.04em;padding:8px 0;-webkit-user-select:text;user-select:text}
+
+.subs{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+.subs button{min-height:40px;padding:0 13px;border-radius:20px;background:var(--fill);font-size:15px;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.subs [aria-checked=true]{background:var(--accent);color:var(--on-accent);font-weight:600}
+.subs [data-newsub]{background:none;color:var(--accent);font-weight:500;padding:0 6px}
+.stats button.row{width:100%;align-items:center;text-align:left;min-height:52px}
+.stats button.row span{flex:1}.stats button.row svg{color:var(--ink2);flex:none;margin-left:-4px}
+.iconbtn:disabled{opacity:.3}
+.mrow{padding:0;display:flex;align-items:center;gap:10px;width:100%;min-height:44px;text-align:left}
+.mrow>span:first-child{width:42px}.mrow .track{flex:1;height:12px;border-radius:6px;background:var(--fill);overflow:hidden}
+.mrow i{display:block;height:100%;background:var(--spent);border-radius:0 4px 4px 0}
+.mrow b{font-weight:600;min-width:92px;text-align:right;white-space:nowrap}
+.boxhead .chev{color:var(--ink2);transition:transform .2s}.boxhead[aria-expanded=true] .chev{transform:rotate(90deg)}
+.appicons{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.appicons button{padding:6px 2px;border-radius:16px;border:2px solid transparent;font-size:12px;line-height:1.25}
+.appicons img{display:block;width:100%;max-width:64px;aspect-ratio:1;margin:0 auto 6px;border-radius:22.4%}
+.appicons [aria-pressed=true]{border-color:var(--accent);font-weight:600}
+/* Tortendiagramm */
+.pie{position:relative;width:min(220px,70%);margin:14px auto 10px}
+.pie circle{fill:none;stroke-width:30;pointer-events:stroke;cursor:pointer;transition:opacity .2s}
+.pie .dim{opacity:.3}
+.pie .mid{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:none;font-size:13px;text-align:center}
+.pie .mid>*{max-width:52%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pie .mid b{font-size:18px;letter-spacing:-.02em;max-width:60%}
+.legend button{display:flex;align-items:center;gap:9px;width:100%;min-height:46px;border-top:1px solid var(--line);text-align:left;padding:0}
+.legend button:first-child{border:0}
+.legend i{width:10px;height:10px;border-radius:3px;flex:none}
+.legend svg{flex:none;color:var(--ink2)}
+.legend .nm{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.legend [aria-pressed=true] .nm{font-weight:600}
+.legend .chev{display:inline-block;vertical-align:-2px;margin-left:5px;transition:transform .2s}.legend .chev svg{color:var(--ink2)}
+.legend [aria-expanded=true] .chev{transform:rotate(90deg)}
+.legend .sub{padding:0 0 8px 48px;font-size:15px}
+.legend .sub div{display:flex;gap:9px;align-items:center;min-height:32px}
+.legend .sub .num:last-child{min-width:84px;text-align:right}
+.legend b{font-weight:600;white-space:nowrap;min-width:84px;text-align:right}
+.catacts{display:flex;justify-content:space-between;gap:12px;margin-top:10px}
+.catacts .linkbtn{margin:0 -4px -10px;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#newCat{flex:none}#editCat{min-width:0}
+.icons{display:grid;grid-template-columns:repeat(6,1fr);gap:8px}
+.icons button{aspect-ratio:1;min-height:44px;width:100%;display:grid;place-items:center;border-radius:12px;background:var(--fill)}
+.icons [aria-checked=true]{background:var(--accent);color:var(--on-accent)}
+
+/* Farbauswahl */
+.themes{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.themes button{display:flex;align-items:center;gap:12px;min-height:60px;padding:8px 14px;border-radius:16px;background:var(--card);font-weight:500;text-align:left;border:2px solid transparent}
+.themes [aria-pressed=true]{border-color:var(--accent);font-weight:600}
+.sw{width:30px;height:30px;border-radius:50%;flex:none;border:1px solid var(--line)}
+
+/* Blätter & Hinweis */
+dialog{border:0;padding:0 16px calc(20px + env(safe-area-inset-bottom));margin:auto auto 0;width:100%;max-width:560px;max-height:88dvh;overflow:auto;background:var(--bg);color:var(--ink);border-radius:24px 24px 0 0;overscroll-behavior:contain}
+dialog::backdrop{background:rgba(0,0,0,.45)}
+dialog[open]{animation:up .25s ease-out}
+@keyframes up{from{transform:translateY(40px);opacity:0}}
+.sheethead{position:sticky;top:0;background:var(--bg);display:flex;align-items:center;justify-content:space-between;padding:12px 2px;z-index:1}
+.sheethead h2{font-size:21px;letter-spacing:-.01em}
+.grouphead{font-size:15px;color:var(--ink2);margin:16px 4px 7px;font-weight:500}
+.help p,.help ol{margin-top:8px}.help ol{padding-left:22px}
+code{font:14px ui-monospace,Menlo,monospace;background:var(--fill);padding:1px 5px;border-radius:5px;overflow-wrap:anywhere}
+#toast{position:fixed;left:16px;right:16px;bottom:calc(72px + env(safe-area-inset-bottom));max-width:528px;margin:0 auto;background:#2f2f33;color:#fff;border-radius:14px;padding:5px 8px 5px 16px;min-height:50px;display:flex;align-items:center;justify-content:space-between;gap:10px;z-index:9;font-size:16px}
+#toast button{color:#8cc6ff;font-weight:600;min-height:44px;padding:0 10px}
+@media (max-width:350px){.cats{grid-template-columns:repeat(3,1fr)}}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+<script>
+/* Design vor dem ersten Zeichnen setzen, damit nichts aufblitzt */
+(function(){
+  var t='auto';
+  try{t=JSON.parse(localStorage.getItem('finanzmanager.v1')).theme||'auto'}catch(e){}
+  try{if(localStorage.getItem('finanzmanager.lock'))document.documentElement.dataset.locked='locked'}catch(e){}
+  document.documentElement.dataset.theme=t==='auto'?(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light'):t;
+})();
+</script>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1 id="title">Übersicht</h1>
+    <!-- Feedback: öffentliches Google-Formular, die App schickt selbst nichts mit -->
+    <a class="iconbtn" id="fbOpen" href="https://docs.google.com/forms/d/e/1FAIpQLSeG7Dbv8WNpW1Dqyk1x8hWEgd1JTWJArgYfqb6BszxYWCkS8Q/viewform" target="_blank" rel="noopener noreferrer" aria-label="Feedback senden, öffnet ein Google-Formular"></a>
+    <button class="iconbtn" id="themeBtn" type="button" aria-label="Design wählen"></button>
+    <button class="iconbtn" id="setBtn" type="button" aria-label="Einstellungen"></button>
+  </header>
+
+  <main>
+    <!-- ÜBERSICHT -->
+    <section id="v-home">
+      <div class="seg" role="group" aria-label="Zeitraum"><button type="button" data-span="month">Monat</button><button type="button" data-span="year">Jahr</button></div>
+      <div class="month" id="yearNav" hidden>
+        <button class="iconbtn" id="prevY" type="button" aria-label="Vorheriges Jahr"></button>
+        <strong id="yearName" aria-live="polite"></strong>
+        <button class="iconbtn" id="nextY" type="button" aria-label="Nächstes Jahr"></button>
+      </div>
+      <div class="card" id="hero"></div>
+      <div class="card stats" id="stats"></div>
+      <div class="card" id="pie" hidden></div>
+      <div class="card" id="months" hidden></div>
+      <div class="card" id="goal"></div>
+      <div class="card" id="gold" aria-live="polite"></div>
+    </section>
+
+    <!-- EINTRAGEN -->
+    <section id="v-add" hidden>
+      <form id="form" novalidate>
+        <div class="seg" role="group" aria-label="Art des Eintrags">
+          <button type="button" data-type="expense">Ausgabe</button>
+          <button type="button" data-type="income">Einnahme</button>
+          <button type="button" data-type="saving">Sparen</button>
+        </div>
+        <div class="card">
+          <div class="amount">
+            <input id="amount" inputmode="decimal" autocomplete="off" placeholder="0,00" aria-label="Betrag in Euro" aria-describedby="formErr" maxlength="13"><span aria-hidden="true">€</span>
+          </div>
+          <p class="err" id="formErr" role="alert" hidden></p>
+        </div>
+        <div class="card" id="catCard">
+          <div class="cats" id="cats" role="radiogroup" aria-label="Kategorie"></div>
+          <div class="subs" id="subs" role="radiogroup" aria-label="Unterkategorie"></div>
+          <div class="catacts"><button class="linkbtn" type="button" id="newCat">Neue Kategorie</button><button class="linkbtn" type="button" id="editCat" hidden></button></div>
+        </div>
+        <div class="card list">
+          <div class="field" id="accField" hidden><label for="acc">Konto</label><select id="acc"></select></div>
+          <div class="field"><label for="date">Datum</label><input id="date" type="date"></div>
+          <div class="field" id="repField"><label for="repeat">Wiederholung</label><select id="repeat"></select></div>
+          <div class="field"><label for="note">Notiz</label><input id="note" maxlength="120" autocomplete="off" placeholder="Optional"></div>
+        </div>
+        <button class="primary" id="saveBtn">Ausgabe speichern</button>
+        <div id="editBtns" hidden>
+          <button type="button" class="second" id="cancelEdit">Abbrechen</button>
+          <button type="button" class="second danger" id="delBtn">Eintrag löschen</button>
+        </div>
+      </form>
+    </section>
+
+    <!-- VERLAUF -->
+    <section id="v-log" hidden>
+      <div class="month">
+        <button class="iconbtn" id="prevM" type="button" aria-label="Vorheriger Monat"></button>
+        <strong id="monthName" aria-live="polite"></strong>
+        <button class="iconbtn" id="nextM" type="button" aria-label="Nächster Monat"></button>
+      </div>
+      <div class="card stats" id="logSum"></div>
+      <div id="log"></div>
+    </section>
+
+    <!-- SPARKONTEN -->
+    <section id="v-acc" hidden></section>
+  </main>
+</div>
+
+<nav aria-label="Hauptnavigation"><div id="tabs"></div></nav>
+
+<!-- SPERRE -->
+<div id="lock" role="region" aria-labelledby="lockTitle">
+  <div class="lockic" id="lockIcon"></div>
+  <h2 id="lockTitle">Finanzen ist gesperrt</h2>
+  <p class="err" id="lockErr" role="alert" hidden></p>
+  <button class="primary" type="button" id="unlockBtn">Mit Face ID entsperren</button>
+  <button class="linkbtn" type="button" id="useCode" aria-expanded="false">Wiederherstellungscode verwenden</button>
+  <form id="codeForm" hidden novalidate>
+    <input class="codefield" id="codeIn" aria-label="Wiederherstellungscode" placeholder="XXXX-XXXX-XXXX" maxlength="20" autocomplete="off" autocapitalize="characters" autocorrect="off" spellcheck="false">
+    <button class="second">Entsperren und Sperre ausschalten</button>
+  </form>
+</div>
+
+<div role="status"><div id="toast" hidden></div></div>
+
+<!-- EINSTELLUNGEN -->
+<dialog id="settings" aria-labelledby="setTitle">
+  <div class="sheethead"><h2 id="setTitle">Einstellungen</h2><button class="linkbtn" style="margin:0" type="button" data-close>Schließen</button></div>
+  <form id="setForm" novalidate>
+    <div class="card list">
+      <div class="field"><label for="sBudget">Festes Budget (€)</label><input id="sBudget" inputmode="decimal" autocomplete="off" placeholder="Optional" maxlength="13"></div>
+    </div>
+    <p class="muted small" style="margin:-4px 4px 0">Dein Monatsbudget ist die Summe deiner Einnahmen. Das feste Budget gilt nur in Monaten ohne Einnahmen, ab dem aktuellen Monat.</p>
+    <p class="grouphead">Sparziel</p>
+    <div class="card list">
+      <div class="field"><label for="sGoalName">Name</label><input id="sGoalName" maxlength="40" autocomplete="off" placeholder="z. B. Urlaub"></div>
+      <div class="field"><label for="sGoal">Zielbetrag (€)</label><input id="sGoal" inputmode="decimal" autocomplete="off" placeholder="Optional" maxlength="13"></div>
+    </div>
+    <p class="err" id="setErr" role="alert" hidden></p>
+    <button class="primary" style="margin-top:0">Speichern</button>
+  </form>
+  <div id="repBox" hidden><p class="grouphead">Wiederholungen</p><div class="card stats" id="repList"></div></div>
+  <p class="grouphead">Face-ID-Sperre</p>
+  <div class="card">
+    <p class="small muted" id="lockInfo"></p>
+    <button class="second" type="button" id="lockBtn"></button>
+  </div>
+  <p class="grouphead">Backup</p>
+  <div class="card">
+    <p class="small muted" id="backupInfo"></p>
+    <button class="second" type="button" id="exportBtn">Daten exportieren</button>
+    <button class="second" type="button" id="importBtn">Backup importieren</button>
+    <input type="file" id="file" accept=".json,application/json" hidden>
+  </div>
+  <button class="linkbtn" style="margin:0" type="button" id="goldHelpBtn">Woher kommt der Goldpreis?</button>
+</dialog>
+
+<!-- FRAGE BEIM ERSTEN START -->
+<dialog id="askLock" aria-labelledby="askTitle">
+  <div style="text-align:center;padding:26px 6px 4px">
+    <div id="askIcon" style="width:56px;margin:0 auto 12px;color:var(--accent)"></div>
+    <h2 id="askTitle" style="font-size:22px;letter-spacing:-.01em">App mit Face ID schützen?</h2>
+    <p class="muted" style="margin-top:6px">Dann öffnet sich die App nur nach Face ID, Touch ID oder Gerätecode. Du kannst das später in den Einstellungen ändern.</p>
+    <p class="err" id="askErr" role="alert" hidden></p>
+  </div>
+  <button class="primary" type="button" id="askYes">Face ID aktivieren</button>
+  <button class="second" type="button" id="askNo">Nicht aktivieren</button>
+</dialog>
+
+<!-- WIEDERHERSTELLUNGSCODE -->
+<dialog id="codeDlg" aria-labelledby="codeTitle">
+  <div class="sheethead"><h2 id="codeTitle">Wiederherstellungscode</h2><button class="linkbtn" style="margin:0" type="button" data-close>Abbrechen</button></div>
+  <div class="card"><p class="code" id="codeOut"></p>
+    <p class="small muted">Notiere den Code außerhalb dieser App. Du brauchst ihn, wenn Face ID nicht funktioniert oder der Passkey gelöscht ist. Er wird nur jetzt angezeigt.</p></div>
+  <button class="primary" type="button" id="codeDone">Code notiert, Sperre einschalten</button>
+</dialog>
+
+<!-- EINE ODER ALLE -->
+<dialog id="seriesDlg" aria-labelledby="serTitle">
+  <div class="sheethead"><h2 id="serTitle"></h2><button class="linkbtn" style="margin:0" type="button" data-close>Abbrechen</button></div>
+  <button class="second" type="button" id="serOne"></button>
+  <button class="second" type="button" id="serAll"></button>
+</dialog>
+
+<!-- EIGENE KATEGORIE -->
+<dialog id="catDlg" aria-labelledby="catTitle">
+  <div class="sheethead"><h2 id="catTitle"></h2><button class="linkbtn" style="margin:0" type="button" data-close>Abbrechen</button></div>
+  <form id="catForm" novalidate>
+    <div class="card list"><div class="field"><label for="catName">Bezeichnung</label><input id="catName" maxlength="24" autocomplete="off" placeholder="z. B. Urlaub"></div>
+      <div class="field" id="catParentField"><label for="catParent">Hauptgruppe</label><select id="catParent"></select></div></div>
+    <p class="err" id="catErr" role="alert" style="margin:0 4px 10px" hidden></p>
+    <div class="card"><div class="icons" id="iconGrid" role="radiogroup" aria-label="Symbol"></div></div>
+    <button class="primary">Speichern</button>
+    <button class="second danger" type="button" id="catDel">Kategorie entfernen</button>
+  </form>
+</dialog>
+
+<!-- KONTO ODER SCHLIESSFACH -->
+<dialog id="accDlg" aria-labelledby="accTitle">
+  <div class="sheethead"><h2 id="accTitle"></h2><button class="linkbtn" style="margin:0" type="button" data-close>Abbrechen</button></div>
+  <form id="accForm" novalidate>
+    <div class="card list">
+      <div class="field"><label for="accName">Bezeichnung</label><input id="accName" maxlength="40" autocomplete="off"></div>
+      <div class="field" id="accBalField"><label for="accBal">Aktueller Stand (€)</label><input id="accBal" inputmode="decimal" autocomplete="off" placeholder="0,00" maxlength="13"></div>
+      <div class="field" id="accRateField"><label for="accRate">Zinsen pro Jahr (%)</label><input id="accRate" inputmode="decimal" autocomplete="off" placeholder="Optional" maxlength="7"></div>
+      <div class="field" id="accPayoutField"><label for="accPayout">Gutschrift</label><select id="accPayout"></select></div>
+    </div>
+    <p class="small" id="accEarned" style="margin:-4px 4px 8px"></p>
+    <p class="muted small" id="accHint" style="margin:-4px 4px 0">Der Stand ändert dein Monatsbudget nicht. Neue Sparbeträge ordnest du unter „Eintragen“ diesem Konto zu, dann steigt der Stand von selbst. Zinsen rechnet die App ab heute taggenau und vor Steuern. Weicht deine Bank ab, korrigiere hier den Stand.</p>
+    <p class="err" id="accErr" role="alert" hidden></p>
+    <button class="primary">Speichern</button>
+    <button class="second" type="button" id="accPay">Sparbetrag eintragen</button>
+    <button class="second danger" type="button" id="accDel">Löschen</button>
+  </form>
+</dialog>
+
+<!-- GEGENSTAND IM SCHLIESSFACH -->
+<dialog id="itemDlg" aria-labelledby="itemTitle">
+  <div class="sheethead"><h2 id="itemTitle"></h2><button class="linkbtn" style="margin:0" type="button" data-close>Abbrechen</button></div>
+  <form id="itemForm" novalidate>
+    <div class="seg" role="group" aria-label="Art des Gegenstands"><button type="button" data-itemkind="other">Gegenstand</button><button type="button" data-itemkind="gold">Gold</button></div>
+    <div class="card list">
+      <div class="field"><label for="itemName">Bezeichnung</label><input id="itemName" maxlength="60" autocomplete="off" placeholder="z. B. Goldbarren"></div>
+      <div class="field" id="itemWeightField"><label for="itemWeight">Gewicht</label><input id="itemWeight" inputmode="decimal" autocomplete="off" placeholder="0" maxlength="10"><select id="itemUnit" aria-label="Einheit" style="flex:none;width:96px"><option value="g">Gramm</option><option value="oz">Feinunzen</option></select></div>
+      <div class="field" id="itemFineField"><label for="itemFine">Feingehalt</label><select id="itemFine"></select></div>
+      <div class="field"><label for="itemBought">Gekauft am</label><input id="itemBought" type="date"></div>
+      <div class="field"><label for="itemPaid">Bezahlt (€)</label><input id="itemPaid" inputmode="decimal" autocomplete="off" placeholder="Optional" maxlength="13"></div>
+      <div class="field" id="itemValField"><label for="itemVal">Aktueller Wert (€)</label><input id="itemVal" inputmode="decimal" autocomplete="off" placeholder="Optional" maxlength="13"></div>
+      <div class="field"><label for="itemNote">Notiz</label><input id="itemNote" maxlength="120" autocomplete="off" placeholder="Optional"></div>
+    </div>
+    <p class="small" id="itemNow" style="margin:-4px 4px 8px" aria-live="polite"></p>
+    <p class="muted small" style="margin:-4px 4px 0">Die Angaben liegen unverschlüsselt auf diesem Gerät. Trage keine PINs oder Passwörter ein.</p>
+    <p class="err" id="itemErr" role="alert" hidden></p>
+    <button class="primary">Speichern</button>
+    <button class="second danger" type="button" id="itemDel">Löschen</button>
+  </form>
+</dialog>
+
+<!-- EINTRÄGE AUS DER ÜBERSICHT -->
+<dialog id="listDlg" aria-labelledby="listTitle">
+  <div class="sheethead"><h2 id="listTitle"></h2><button class="linkbtn" style="margin:0" type="button" data-close>Schließen</button></div>
+  <div id="listBody"></div>
+</dialog>
+
+<!-- DESIGN -->
+<dialog id="themeDlg" aria-labelledby="themeTitle">
+  <div class="sheethead"><h2 id="themeTitle">Design</h2><button class="linkbtn" style="margin:0" type="button" data-close>Schließen</button></div>
+  <div class="themes" role="group" aria-labelledby="themeTitle">
+    <button type="button" data-t="light"><span class="sw" style="background:#f2f2f7"></span>Hell</button>
+    <button type="button" data-t="dark"><span class="sw" style="background:#1c1c1e"></span>Dunkel</button>
+    <button type="button" data-t="pink"><span class="sw" style="background:#ee8fb7"></span>Rosa</button>
+    <button type="button" data-t="auto"><span class="sw" style="background:linear-gradient(90deg,#f2f2f7 50%,#1c1c1e 50%)"></span>Automatisch</button>
+  </div>
+  <p class="muted small" style="margin:12px 4px 0">Automatisch folgt der Einstellung deines iPhones.</p>
+  <p class="grouphead" id="iconHead">App-Icon</p>
+  <div class="appicons" id="appIcons" role="group" aria-labelledby="iconHead"></div>
+  <p class="muted small" id="iconHint" style="margin:10px 4px 0"></p>
+  <div class="card help small" id="iconSteps" style="margin-top:12px">
+    <h2>Icon wechseln, ohne Daten zu verlieren</h2>
+    <ol>
+      <li>Exportiere hier in den Einstellungen ein Backup und sichere es in „Dateien“.</li>
+      <li>Öffne die Adresse der App in Safari, wähle dort das Icon und füge sie neu zum Home-Bildschirm hinzu.</li>
+      <li>Öffne die neue App und importiere das Backup mit „Alle vorhandenen Daten ersetzen“.</li>
+      <li>Prüfe deine Einträge. Lösche erst danach die alte App.</li>
+    </ol>
+    <p>Die Face-ID-Sperre ist nicht im Backup. Schalte sie in der neuen App neu ein und notiere den neuen Code.</p>
+  </div>
+</dialog>
+
+<!-- IMPORT -->
+<dialog id="importDlg" aria-labelledby="impTitle">
+  <div class="sheethead"><h2 id="impTitle">Backup importieren</h2><button class="linkbtn" style="margin:0" type="button" data-close>Abbrechen</button></div>
+  <div class="card"><p id="impInfo"></p></div>
+  <button class="primary" type="button" id="impMerge">Zu vorhandenen Daten hinzufügen</button>
+  <button class="second danger" type="button" id="impReplace">Alle vorhandenen Daten ersetzen</button>
+</dialog>
+
+<!-- GOLDPREIS-HILFE -->
+<dialog id="goldHelp" aria-labelledby="ghTitle">
+  <div class="sheethead"><h2 id="ghTitle">Goldpreis-Quellen</h2><button class="linkbtn" style="margin:0" type="button" data-close>Schließen</button></div>
+  <div class="card help small">
+    <p>Die App fragt zwei kostenlose Quellen ohne API-Key ab, in dieser Reihenfolge:</p>
+    <ol>
+      <li><a href="https://gold-api.com" target="_blank" rel="noopener">gold-api.com</a>: Spotpreis in Euro</li>
+      <li><a href="https://www.coingecko.com/en/coins/pax-gold" target="_blank" rel="noopener">CoinGecko</a>: PAX Gold (PAXG). Ein Token steht für eine Feinunze Gold, der Kurs kann leicht vom Spotpreis abweichen.</li>
+    </ol>
+    <p>Sind beide nicht erreichbar, siehst du den zuletzt geladenen Preis oder einen gekennzeichneten Beispielwert.</p>
+  </div>
+  <div class="card help small">
+    <h2>GoldAPI anbinden</h2>
+    <ol>
+      <li>Auf <a href="https://www.goldapi.io" target="_blank" rel="noopener">goldapi.io</a> kostenlos registrieren und den Key kopieren.</li>
+      <li>In der HTML-Datei nach <code>GOLDAPI_KEY</code> suchen.</li>
+      <li>Den Key zwischen die Anführungszeichen setzen und die Datei neu hochladen. Die App fragt GoldAPI dann zuerst ab.</li>
+    </ol>
+    <p>Der Key steht danach lesbar im Quelltext. Nimm dafür nur einen kostenlosen Key.</p>
+  </div>
+</dialog>
+
+<script>
+'use strict';
+/* ═══════════ GOLDPREIS-KONFIGURATION ═══════════
+   Ohne Key: gold-api.com, danach CoinGecko (PAX Gold).
+   Optional: kostenlosen Key von https://www.goldapi.io hier eintragen,
+   dann wird GoldAPI zuerst abgefragt. Achtung: Der Key ist im Quelltext lesbar. */
+const GOLDAPI_KEY = '';
+const GOLD_REFRESH_MIN = 15;                       // Minuten zwischen automatischen Abfragen
+const GOLD_FALLBACK = {oz: 3384.08, at: '2027-01-01T13:09:59Z'};  // Beispielwert, falls nie ein Preis geladen wurde
+const OZ_GRAMS = 31.1034768;                       // 1 Feinunze in Gramm
+
+const GOLD_SOURCES = [
+  ...(GOLDAPI_KEY ? [{
+    name: 'GoldAPI', link: 'https://www.goldapi.io',
+    url: 'https://www.goldapi.io/api/XAU/EUR', headers: {'x-access-token': GOLDAPI_KEY},
+    read: j => ({oz: j.price, at: j.timestamp ? new Date(j.timestamp * 1000).toISOString() : null})
+  }] : []),
+  {
+    name: 'gold-api.com', link: 'https://gold-api.com',
+    url: 'https://api.gold-api.com/price/XAU/EUR',
+    read: j => {
+      if (j.currency !== 'EUR') throw new Error('Unerwartetes Format');
+      return {oz: j.price, at: j.updatedAt};
+    }
+  },
+  {
+    name: 'CoinGecko (PAX Gold)', link: 'https://www.coingecko.com/en/coins/pax-gold',
+    url: 'https://api.coingecko.com/api/v3/simple/price?ids=pax-gold&vs_currencies=eur&include_last_updated_at=true',
+    read: j => ({oz: j['pax-gold'].eur, at: new Date(j['pax-gold'].last_updated_at * 1000).toISOString()})
+  }
+];
+
+/* ═══════════ HILFSFUNKTIONEN ═══════════ */
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const eurFmt = new Intl.NumberFormat('de-DE', {style:'currency', currency:'EUR'});
+const eur = cents => eurFmt.format(cents / 100).replace('-', '−');
+const pad = n => String(n).padStart(2, '0');
+const isoDay = d => d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());  // lokale Zeit, nicht UTC
+const today = () => isoDay(new Date());
+const toDate = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d || 1); };
+const shiftMonth = (m, n) => { const d = toDate(m); d.setMonth(d.getMonth() + n); return isoDay(d).slice(0, 7); };
+const monthLabel = m => toDate(m).toLocaleDateString('de-DE', {month:'long', year:'numeric'});
+const validDay = s => typeof s === 'string' && /^\d{4}-\d\d-\d\d$/.test(s) && isoDay(toDate(s)) === s;
+const newId = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const MAX_CENTS = 99999999999;
+
+/* "1.234,56", "12,5", "12.50" → Cent; ungültig → null */
+function parseAmount(text) {
+  let s = text.replace(/[\s€]/g, '');
+  if (s.includes(',')) {
+    if (!/^(\d+|\d{1,3}(\.\d{3})+)?,\d{0,2}$/.test(s)) return null;
+    s = s.replace(/\./g, '').replace(',', '.');
+  } else if (/^\d{1,3}(\.\d{3})+$/.test(s)) s = s.replace(/\./g, '');
+  if (!/^(\d+\.?\d{0,2}|\.\d{1,2})$/.test(s)) return null;
+  const c = Math.round(Number(s) * 100);
+  return c <= MAX_CENTS ? c : null;
+}
+const inputAmount = c => (c / 100).toLocaleString('de-DE', {minimumFractionDigits: c % 100 ? 2 : 0, useGrouping:false});
+
+const svg = (p, s = 24) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
+const ICON = {
+  home:'<path d="M4 20V11M10 20V4M16 20v-7M21 20H3"/>',
+  add:'<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
+  log:'<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',
+  palette:'<path d="M12 3a9 9 0 1 0 0 18c1.4 0 2-.9 2-1.8 0-1.3-1-1.5-1-2.6 0-.9.7-1.6 1.7-1.6H17a4 4 0 0 0 4-4c0-4.5-4-8-9-8z"/><path d="M7.5 12h.01M9.5 7.8h.01M14.5 7.8h.01" stroke-width="2.6"/>',
+  feedback:'<path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"/><path d="M7 11h10"/><path d="M7 15h6"/><path d="M7 7h8"/>',
+  sliders:'<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="3"/><circle cx="8" cy="17" r="3"/>',
+  left:'<path d="M15 5l-7 7 7 7"/>', right:'<path d="M9 5l7 7-7 7"/>',
+  acc:'<path d="M10 18v-7"/><path d="M11.119 2.205a2 2 0 0 1 1.762 0l7.84 3.846A.5.5 0 0 1 20.5 7h-17a.5.5 0 0 1-.22-.949z"/><path d="M14 18v-7"/><path d="M18 18v-7"/><path d="M3 22h18"/><path d="M6 18v-7"/>',
+  bar:'<path d="M8.5 5h7l2 6h-11zM4.5 13h6l2 6h-10zM13.5 13h6l2 6h-9"/>',
+  vault:'<rect width="18" height="18" x="3" y="3" rx="2"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/><path d="m7.9 7.9 2.7 2.7"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/><path d="m13.4 10.6 2.7-2.7"/><circle cx="7.5" cy="16.5" r=".5" fill="currentColor"/><path d="m7.9 16.1 2.7-2.7"/><circle cx="16.5" cy="16.5" r=".5" fill="currentColor"/><path d="m13.4 13.4 2.7 2.7"/><circle cx="12" cy="12" r="2"/>',
+  plus:'<path d="M5 12h14M12 5v14"/>',
+  saving:'<path d="M12 3v12M7 10l5 5 5-5M4 20h16"/>'
+};
+/* Symbole für eigene Kategorien: Lucide (lucide.dev), ISC License, Copyright (c) Lucide Icons and Contributors */
+const ICONS = {
+  'bus':['Bus', '<path d="M8 6v6"/><path d="M15 6v6"/><path d="M2 12h19.6"/><path d="M18 18h3s.5-1.7.8-2.8c.1-.4.2-.8.2-1.2s-.1-.8-.2-1.2l-1.4-5C20.1 6.8 19.1 6 18 6H4a2 2 0 0 0-2 2v10h3"/><circle cx="7" cy="18" r="2"/><path d="M9 18h5"/><circle cx="16" cy="18" r="2"/>'],
+  'car':['Auto', '<path d="M19 17h2c.6 0 1-.4 1-1v-3c0-.9-.7-1.7-1.5-1.9C18.7 10.6 16 10 16 10s-1.3-1.4-2.2-2.3c-.5-.4-1.1-.7-1.8-.7H5c-.6 0-1.1.4-1.4.9l-1.4 2.9A3.7 3.7 0 0 0 2 12v4c0 .6.4 1 1 1h2"/><circle cx="7" cy="17" r="2"/><path d="M9 17h6"/><circle cx="17" cy="17" r="2"/>'],
+  'house':['Haus', '<path d="M15 21v-8a1 1 0 0 0-1-1h-4a1 1 0 0 0-1 1v8"/><path d="M3 10a2 2 0 0 1 .709-1.528l7-6a2 2 0 0 1 2.582 0l7 6A2 2 0 0 1 21 10v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/>'],
+  'key-round':['Schlüssel', '<path d="M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z"/><circle cx="16.5" cy="7.5" r=".5" fill="currentColor"/>'],
+  'wifi':['Internet', '<path d="M12 20h.01"/><path d="M2 8.82a15 15 0 0 1 20 0"/><path d="M5 12.859a10 10 0 0 1 14 0"/><path d="M8.5 16.429a5 5 0 0 1 7 0"/>'],
+  'utensils':['Besteck', '<path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2zm0 0v7"/>'],
+  'dumbbell':['Hantel', '<path d="M17.596 12.768a2 2 0 1 0 2.829-2.829l-1.768-1.767a2 2 0 0 0 2.828-2.829l-2.828-2.828a2 2 0 0 0-2.829 2.828l-1.767-1.768a2 2 0 1 0-2.829 2.829z"/><path d="m2.5 21.5 1.4-1.4"/><path d="m20.1 3.9 1.4-1.4"/><path d="M5.343 21.485a2 2 0 1 0 2.829-2.828l1.767 1.768a2 2 0 1 0 2.829-2.829l-6.364-6.364a2 2 0 1 0-2.829 2.829l1.768 1.767a2 2 0 0 0-2.828 2.829z"/><path d="m9.6 14.4 4.8-4.8"/>'],
+  'apple':['Apfel', '<path d="M12 6.528V3a1 1 0 0 1 1-1"/><path d="M18.237 21A15 15 0 0 0 22 11a6 6 0 0 0-10-4.472A6 6 0 0 0 2 11a15.1 15.1 0 0 0 3.763 10 3 3 0 0 0 3.648.648 5.5 5.5 0 0 1 5.178 0A3 3 0 0 0 18.237 21"/>'],
+  'shirt':['Kleidung', '<path d="M20.38 3.46 16 2a4 4 0 0 1-8 0L3.62 3.46a2 2 0 0 0-1.34 2.23l.58 3.47a1 1 0 0 0 .99.84H6v10c0 1.1.9 2 2 2h8a2 2 0 0 0 2-2V10h2.15a1 1 0 0 0 .99-.84l.58-3.47a2 2 0 0 0-1.34-2.23"/>'],
+  'plane':['Flugzeug', '<path d="M17.8 19.2 16 11l3.5-3.5C21 6 21.5 4 21 3c-1-.5-3 0-4.5 1.5L13 8 4.8 6.2c-.5-.1-.9.1-1.1.5l-.3.5c-.2.5-.1 1 .3 1.3L9 12l-2 3H4l-1 1 3 2 2 3 1-1v-3l3-2 3.5 5.3c.3.4.8.5 1.3.3l.5-.2c.4-.3.6-.7.5-1.2"/>'],
+  'book-open':['Buch', '<path d="M12 5v16"/><path d="M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z"/>'],
+  'graduation-cap':['Bildung', '<path d="M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z"/><path d="M22 10v6"/><path d="M6 12.5V16a6 3 0 0 0 12 0v-3.5"/>'],
+  'paw-print':['Haustier', '<circle cx="11" cy="4" r="2"/><circle cx="18" cy="8" r="2"/><circle cx="20" cy="16" r="2"/><path d="M9 10a5 5 0 0 1 5 5v3.5a3.5 3.5 0 0 1-6.84 1.045q-.64-2.065-2.7-2.705A3.5 3.5 0 0 1 5.5 10Z"/>'],
+  'gift':['Geschenk', '<path d="M12 7v14"/><path d="M20 11v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8"/><path d="M7.5 7a1 1 0 0 1 0-5A4.8 8 0 0 1 12 7a4.8 8 0 0 1 4.5-5 1 1 0 0 1 0 5"/><rect x="3" y="7" width="18" height="4" rx="1"/>'],
+  'baby':['Baby', '<path d="M10 16c.5.3 1.2.5 2 .5s1.5-.2 2-.5"/><path d="M15 12h.01"/><path d="M19.38 6.813A9 9 0 0 1 20.8 10.2a2 2 0 0 1 0 3.6 9 9 0 0 1-17.6 0 2 2 0 0 1 0-3.6A9 9 0 0 1 12 3c2 0 3.5 1.1 3.5 2.5s-.9 2.5-2 2.5c-.8 0-1.5-.4-1.5-1"/><path d="M9 12h.01"/>'],
+  'smartphone':['Handy', '<rect x="6" y="2" width="12" height="20" rx="2" ry="2"/><path d="M12 18h.01"/>'],
+  'shield':['Versicherung', '<path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"/>'],
+  'scissors':['Friseur', '<circle cx="6" cy="6" r="3"/><path d="M8.12 8.12 12 12"/><path d="M20 4 8.12 15.88"/><circle cx="6" cy="18" r="3"/><path d="M14.8 14.8 20 20"/>'],
+  'coffee':['Kaffee', '<path d="M10 2v2"/><path d="M14 2v2"/><path d="M16 8a1 1 0 0 1 1 1v8a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1h14a4 4 0 1 1 0 8h-1"/><path d="M6 2v2"/>'],
+  'wine':['Getränke', '<path d="M8 22h8"/><path d="M7 10h10"/><path d="M12 15v7"/><path d="M12 15a5 5 0 0 0 5-5c0-2-.5-4-2-8H9c-1.5 4-2 6-2 8a5 5 0 0 0 5 5"/>'],
+  'wrench':['Werkzeug', '<path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z"/>'],
+  'fuel':['Tanken', '<path d="M14 13h2a2 2 0 0 1 2 2v2a2 2 0 0 0 4 0v-6.998a2 2 0 0 0-.59-1.42L18 5"/><path d="M14 21V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v16"/><path d="M2 21h13"/><path d="M3 9h11"/>'],
+  'bike':['Fahrrad', '<path d="M12 17.5v-2.672a2 2 0 0 0-.586-1.414l-2.006-2.006a.5.5 0 0 1 .053-.754l3.116-2.337a.5.5 0 0 1 .716.123l1.113 1.67a2 2 0 0 0 1.664.89H17"/><circle cx="16" cy="5" r="1" fill="currentColor"/><circle cx="18.5" cy="17.5" r="3.5"/><circle cx="5.5" cy="17.5" r="3.5"/>'],
+  'zap':['Strom', '<path d="M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z"/>'],
+  'sofa':['Möbel', '<path d="M20 9V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v3"/><path d="M2 16a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5a2 2 0 0 0-4 0v1.5a.5.5 0 0 1-.5.5h-11a.5.5 0 0 1-.5-.5V11a2 2 0 0 0-4 0z"/><path d="M4 18v2"/><path d="M20 18v2"/><path d="M12 4v9"/>'],
+  'receipt':['Rechnung', '<path d="M12 17V7"/><path d="M16 8h-6a2 2 0 0 0 0 4h4a2 2 0 0 1 0 4H8"/><path d="M4 3a1 1 0 0 1 1-1 1.3 1.3 0 0 1 .7.2l.933.6a1.3 1.3 0 0 0 1.4 0l.934-.6a1.3 1.3 0 0 1 1.4 0l.933.6a1.3 1.3 0 0 0 1.4 0l.933-.6a1.3 1.3 0 0 1 1.4 0l.934.6a1.3 1.3 0 0 0 1.4 0l.933-.6A1.3 1.3 0 0 1 19 2a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1 1.3 1.3 0 0 1-.7-.2l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.934.6a1.3 1.3 0 0 1-1.4 0l-.933-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-1.4 0l-.934-.6a1.3 1.3 0 0 0-1.4 0l-.933.6a1.3 1.3 0 0 1-.7.2 1 1 0 0 1-1-1z"/>'],
+  'music':['Musik', '<path d="M21 16V3a1 1 0 0 0-1.28-.96l-10 2.917a1 1 0 0 0-.72.96V19"/><circle cx="18" cy="16" r="3"/><circle cx="6" cy="19" r="3"/>'],
+  'gamepad-2':['Spiele', '<line x1="6" x2="10" y1="11" y2="11"/><line x1="8" x2="8" y1="9" y2="13"/><line x1="15" x2="15.01" y1="12" y2="12"/><line x1="18" x2="18.01" y1="10" y2="10"/><path d="M17.32 5H6.68a4 4 0 0 0-3.978 3.59l-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258q-.01-.075-.017-.151A4 4 0 0 0 17.32 5"/>'],
+  'pill':['Medizin', '<path d="m10.5 20.5 10-10a4.95 4.95 0 1 0-7-7l-10 10a4.95 4.95 0 1 0 7 7"/><path d="m8.5 8.5 7 7"/>'],
+  'leaf':['Natur', '<path d="M11 20a10 10 0 0 0 10-10 25.9 25.9 0 0 0-1.04-7.281 1 1 0 0 0-1.755-.325C15.833 5.5 13 5.5 9.8 6.1A7 7 0 0 0 11 20"/><path d="M2 21a5 5 0 0 1 2.911-4.544C7.613 15.212 8.351 15.24 11 13"/>'],
+  'cigarette':['Zigarette', '<path d="M17 12H3a1 1 0 0 0-1 1v2a1 1 0 0 0 1 1h14"/><path d="M18 8c0-2.5-2-2.5-2-5"/><path d="M21 16a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"/><path d="M22 8c0-2.5-2-2.5-2-5"/><path d="M7 12v4"/>'],
+  'star':['Stern', '<path d="M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z"/>'],
+  'hand-coins':['Geld erhalten', '<path d="M11 15h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 17"/><path d="m7 21 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.75-2.91l-4.2 3.9"/><path d="m2 16 6 6"/><circle cx="16" cy="9" r="2.9"/><circle cx="6" cy="5" r="3"/>'],
+  'coins':['Münzen', '<path d="M13.744 17.736a6 6 0 1 1-7.48-7.48"/><path d="M15 6h1v4"/><path d="m6.134 14.768.866-.5 2 3.464"/><circle cx="16" cy="8" r="6"/>'],
+  'trending-up':['Wertpapiere', '<path d="M16 7h6v6"/><path d="m22 7-8.5 8.5-5-5L2 17"/>'],
+  'tag':['Etikett', '<path d="M12.586 2.586A2 2 0 0 0 11.172 2H4a2 2 0 0 0-2 2v7.172a2 2 0 0 0 .586 1.414l8.704 8.704a2.426 2.426 0 0 0 3.42 0l6.58-6.58a2.426 2.426 0 0 0 0-3.42z"/><circle cx="7.5" cy="7.5" r=".5" fill="currentColor"/>']
+};
+const CATS = {
+  essen:   ['Essen',     '<path d="M7 3v7a2 2 0 0 1-4 0V3M5 12v9M5 3v5M19 21V3c-3 1-4 4-4 7v4h4"/>'],
+  einkauf: ['Einkauf',   '<path d="M6 8h12l1 13H5zM9 8V6a3 3 0 0 1 6 0v2"/>'],
+  wohnen:  ['Wohnen',    '<path d="M3 11l9-8 9 8M5 9.5V21h14V9.5M10 21v-6h4v6"/>'],
+  mobil:   ['Mobilität', '<path d="M5 11l2-6h10l2 6M3 11h18v7H3zM6 18v2M18 18v2M7 14.5h.01M17 14.5h.01"/>'],
+  freizeit:['Freizeit',  '<path d="M3 7h18v4a2 2 0 0 0 0 4v3H3v-3a2 2 0 0 0 0-4zM14 7v11"/>'],
+  gesund:  ['Gesundheit','<path d="M12 20.5S3.5 15.5 3.5 9.3A4.6 4.6 0 0 1 12 6.8a4.6 4.6 0 0 1 8.5 2.5c0 6.2-8.5 11.2-8.5 11.2z"/>'],
+  ernaehrung:['Ernährung', ICONS.apple[1]],
+  sport:   ['Sport',     ICONS.dumbbell[1]],
+  kleidung:['Kleidung',  ICONS.shirt[1]],
+  abos:    ['Abos',      '<path d="M20 11a8 8 0 0 0-14-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4l2-2M20 20v-5h-5"/>'],
+  sonst:   ['Sonstiges', '<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>'],
+  /* Unterkategorien: viertes Feld = Hauptgruppe */
+  miete:     ['Miete',        ICONS['key-round'][1], false, 'wohnen'],
+  strom:     ['Strom',        ICONS.zap[1],          false, 'wohnen'],
+  internet:  ['Internet',     ICONS.wifi[1],         false, 'wohnen'],
+  tanken:    ['Tanken',       ICONS.fuel[1],         false, 'mobil'],
+  reparatur: ['Reparaturen',  ICONS.wrench[1],       false, 'mobil'],
+  bahn:      ['Bus und Bahn', ICONS.bus[1],          false, 'mobil']
+};
+const INCOME_CATS = {
+  gehalt:     ['Gehalt',     '<rect x="3" y="7" width="18" height="13" rx="2.5"/><path d="M9 7V5a2 2 0 0 1 2-2h2a2 2 0 0 1 2 2v2M3 12.5h18"/>'],
+  nebenjob:   ['Nebenjob',   '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3.5 2"/>'],
+  kindergeld: ['Kindergeld', '<circle cx="8" cy="6" r="3"/><path d="M3 20v-4a5 5 0 0 1 10 0v4"/><circle cx="17.5" cy="11.5" r="2.2"/><path d="M15.5 20v-1a2.7 2.7 0 0 1 5.5 0v1"/>'],
+  wohngeld:   ['Wohngeld',   CATS.wohnen[1]],
+  taschengeld:['Taschengeld','<path d="M4 7h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2zM4 7a2 2 0 0 1 2-2h10v2M16 13.5h.01"/>'],
+  sonst:      ['Sonstiges',  CATS.sonst[1]]
+};
+/* Kategorien einer Eintragsart als {id: [Name, Symbol, entfernt?, Hauptgruppe]}, eigene eingeschlossen; Sparen hat keine */
+function catsOf(t, st = state) {
+  const fixed = t === 'expense' ? CATS : t === 'income' ? INCOME_CATS : null;
+  if (!fixed) return null;
+  const all = {...fixed};
+  for (const c of st.cats) if (c.type === t) all[c.id] = [c.name, ICONS[c.icon][1], c.hidden, c.parent];
+  return all;
+}
+const catName = e => e.type === 'saving' ? 'Gespart' : catsOf(e.type)[e.cat][0];
+/* Feste Kennung aus dem Namen, damit dieselbe Kategorie beim Import nicht doppelt entsteht */
+function nameId(name) {
+  let a = 2166136261, b = 5381;
+  for (const ch of name.toLowerCase()) { const n = ch.codePointAt(0); a = Math.imul(a ^ n, 16777619) >>> 0; b = (Math.imul(b, 33) + n) >>> 0; }
+  return 'c' + a.toString(36).padStart(7, '0') + b.toString(36).padStart(7, '0');
+}
+
+/* Gutschrift der Zinsen; Feingehalt von Gold in Zehntausendsteln */
+const PAYOUTS = {month:['Monatlich', 1], quarter:['Vierteljährlich', 3], year:['Jährlich', 12]};
+const FINENESS = {f9999:['999,9 (24 Karat)', 9999], f9990:['999', 9990], f9860:['986 (Dukaten)', 9860], f9167:['916,7 (Krügerrand)', 9167], f9000:['900', 9000], f7500:['750 (18 Karat)', 7500], f5850:['585 (14 Karat)', 5850], f3330:['333 (8 Karat)', 3330]};
+
+/* ═══════════ WIEDERHOLUNGEN ═══════════
+   Eine Wiederholung legt echte Einträge an, jeweils bis zum Ende des laufenden Monats.
+   "done" ist der letzte angelegte Termin, damit gelöschte Einträge nicht zurückkommen. */
+const RHYTHMS = {week:'Wöchentlich', month:'Monatlich', quarter:'Vierteljährlich', year:'Jährlich'};
+/* n-ter Termin ab Start; der 31. wird in kürzeren Monaten zum letzten Tag */
+function occurrence(start, every, n) {
+  const d = toDate(start);
+  if (every === 'week') { d.setDate(d.getDate() + 7 * n); return isoDay(d); }
+  const m = d.getMonth() + n * {month:1, quarter:3, year:12}[every], last = new Date(d.getFullYear(), m + 1, 0).getDate();
+  return isoDay(new Date(d.getFullYear(), m, Math.min(d.getDate(), last)));
+}
+/* Ergänzt fällige Einträge. Gibt denselben Stand zurück, wenn nichts fehlt. */
+function fillRepeats(st) {
+  const now = new Date(), until = isoDay(new Date(now.getFullYear(), now.getMonth() + 1, 0));
+  const have = new Set(st.entries.map(e => e.id)), added = [];
+  const repeats = st.repeats.map(q => {
+    if (q.ended) return q;
+    let done = q.done;
+    for (let n = 1, day; (day = occurrence(q.start, q.every, n)) <= until; n++) {
+      if (day <= done) continue;
+      const id = q.id + 'x' + day.replace(/-/g, '');
+      if (!have.has(id)) added.push({id, rid:q.id, type:q.type, amount:q.amount, date:day, note:q.note, cat:q.cat, ...(q.acc ? {acc:q.acc} : {})});
+      done = day;
+    }
+    return done === q.done ? q : {...q, done};
+  });
+  return repeats.some((q, i) => q !== st.repeats[i]) ? {...st, entries:[...st.entries, ...added], repeats} : st;
+}
+const nextDate = q => { for (let n = 1, d; ; n++) if ((d = occurrence(q.start, q.every, n)) > q.done || d > today()) return d; };
+const activeRepeat = e => e && e.rid && state.repeats.find(q => q.id === e.rid && !q.ended);
+/* Beendet eine Wiederholung: vergangene Einträge bleiben, künftige verschwinden */
+function endRepeat(rid, keepId) {
+  return {repeats: state.repeats.map(q => q.id === rid ? {...q, ended:true} : q),
+    entries: state.entries.filter(e => e.rid !== rid || e.id === keepId || e.date <= today())};
+}
+
+/* ═══════════ SPEICHER (localStorage) ═══════════ */
+const KEY = 'finanzmanager.v1', GOLD_KEY = 'finanzmanager.gold';
+const emptyState = () => ({budgets:{}, goal:{name:'', target:0}, entries:[], repeats:[], cats:[], accounts:[], theme:'auto', lastBackup:null});
+
+/* Geprüfte Kategorie, Notiz und Konto eines Eintrags oder einer Wiederholung */
+function labels(e, st) {
+  const cats = catsOf(e.type, st);
+  let cat = cats ? (Object.hasOwn(cats, e.cat) ? e.cat : 'sonst') : null;
+  /* Ältere Daten: freie Bezeichnung einer Einnahme wird zur eigenen Kategorie */
+  if (e.type === 'income' && cat === 'sonst' && e.name) {
+    const name = String(e.name).slice(0, 40); cat = nameId(name);
+    if (!st.cats.some(c => c.id === cat)) st.cats.push({id:cat, type:'income', name, icon:'hand-coins', hidden:false, parent:''});
+  }
+  return {note:String(e.note || '').slice(0, 120), cat,
+    ...(e.type === 'saving' && st.accounts.some(a => a.id === e.acc && a.kind === 'konto') ? {acc:e.acc} : {})};
+}
+/* Prüft geladene oder importierte Daten; verwirft ungültige Einträge */
+function clean(raw) {
+  if (!raw || typeof raw !== 'object' || !Array.isArray(raw.entries)) throw new Error('Format');
+  const s = emptyState(), okAmt = n => Number.isInteger(n) && n > 0 && n <= MAX_CENTS, ids = new Set();
+  for (const [m, v] of Object.entries(raw.budgets || {})) if (/^\d{4}-(0[1-9]|1[0-2])$/.test(m) && (v === 0 || okAmt(v))) s.budgets[m] = v;
+  if (raw.goal) s.goal = {name:String(raw.goal.name || '').slice(0, 40), target: okAmt(raw.goal.target) ? raw.goal.target : 0};
+  const okId = id => typeof id === 'string' && /^[a-z0-9]{1,40}$/.test(id), text = (v, n) => String(v || '').slice(0, n);
+  for (const c of Array.isArray(raw.cats) ? raw.cats : []) {
+    if (!c || !/^c[a-z0-9]{6,39}$/.test(c.id) || !['expense','income'].includes(c.type) || !c.name || s.cats.some(x => x.id === c.id)) continue;
+    s.cats.push({id:c.id, type:c.type, name:text(c.name, 40), icon:Object.hasOwn(ICONS, c.icon) ? c.icon : 'tag', hidden:!!c.hidden, parent:c.type === 'expense' && typeof c.parent === 'string' ? c.parent : ''});
+  }
+  /* Hauptgruppe muss es geben und darf selbst keine haben (nur zwei Ebenen) */
+  const tops = new Set([...Object.keys(CATS).filter(k => !CATS[k][3]), ...s.cats.filter(c => c.type === 'expense' && !c.parent).map(c => c.id)]);
+  for (const c of s.cats) if (c.parent && !tops.has(c.parent)) c.parent = '';
+  for (const a of Array.isArray(raw.accounts) ? raw.accounts : []) {
+    if (!a || !okId(a.id) || !['konto','fach'].includes(a.kind) || !a.name || s.accounts.some(x => x.id === a.id)) continue;
+    const items = [];
+    for (const i of Array.isArray(a.items) ? a.items : []) if (i && okId(i.id) && i.name && !items.some(x => x.id === i.id))
+      items.push({id:i.id, name:text(i.name, 60), value:okAmt(i.value) ? i.value : 0, note:text(i.note, 120), paid:okAmt(i.paid) ? i.paid : 0, bought:validDay(i.bought) ? i.bought : '',
+        gold:i.gold && Number.isInteger(i.gold.weight) && i.gold.weight > 0 && i.gold.weight <= 1e9 && ['g','oz'].includes(i.gold.unit) && Object.hasOwn(FINENESS, i.gold.fine) ? {weight:i.gold.weight, unit:i.gold.unit, fine:i.gold.fine} : null});
+    const rate = Number.isInteger(a.rate) && a.rate > 0 && a.rate < 100000 && validDay(a.since) && a.since >= '2000' ? a.rate : 0;
+    s.accounts.push({id:a.id, kind:a.kind, name:text(a.name, 40), base:Number.isInteger(a.base) && Math.abs(a.base) <= MAX_CENTS * 10 ? a.base : 0, items,
+      rate, pay:Object.hasOwn(PAYOUTS, a.pay) ? a.pay : 'month', since:rate ? a.since : '', carry:rate && a.carry > 0 && a.carry < MAX_CENTS ? a.carry : 0, earned:okAmt(a.earned) ? a.earned : 0, closed:!!a.closed});
+  }
+  for (const q of Array.isArray(raw.repeats) ? raw.repeats : []) {
+    if (!q || !/^[a-z0-9]{1,30}$/.test(q.id) || !Object.hasOwn(RHYTHMS, q.every) || !['expense','income','saving'].includes(q.type) || !okAmt(q.amount)
+      || !validDay(q.start) || q.start < '2000' || !validDay(q.done) || s.repeats.some(x => x.id === q.id)) continue;
+    s.repeats.push({id:q.id, every:q.every, start:q.start, done:q.done, ended:!!q.ended, type:q.type, amount:q.amount, ...labels(q, s)});
+  }
+  for (const e of raw.entries) {
+    if (!e || !okAmt(e.amount) || !validDay(e.date) || !['expense','income','saving'].includes(e.type)) continue;
+    let id = /^[a-z0-9]{1,40}$/.test(e.id) ? e.id : newId();
+    if (ids.has(id)) id = newId();
+    ids.add(id);
+    s.entries.push({id, type:e.type, amount:e.amount, date:e.date, ...labels(e, s), ...(s.repeats.some(q => q.id === e.rid) ? {rid:e.rid} : {})});
+  }
+  if (['auto','light','dark','pink'].includes(raw.theme)) s.theme = raw.theme;
+  if (typeof raw.lastBackup === 'string' && !isNaN(Date.parse(raw.lastBackup))) s.lastBackup = raw.lastBackup;
+  return s;
+}
+let loadProblem = false;
+function load() {
+  let text = null;
+  try {
+    text = localStorage.getItem(KEY);
+    return text ? clean(JSON.parse(text)) : emptyState();
+  } catch (e) {
+    loadProblem = true;
+    try { if (text) localStorage.setItem(KEY + '.defekt', text); } catch (_) {}   // Rohdaten nie verlieren
+    return emptyState();
+  }
+}
+let state = load();
+/* Speichert den neuen Stand. Schlägt es fehl, bleibt der alte bestehen. */
+function commit(change) {
+  const next = fillRepeats({...state, ...change});
+  try { localStorage.setItem(KEY, JSON.stringify(next)); }
+  catch (e) { toast('Speichern nicht möglich. Exportiere deine Daten als Backup.'); return false; }
+  state = next; render(); return true;
+}
+
+/* ═══════════ BERECHNUNG ═══════════ */
+const sum = (list, type) => list.reduce((a, e) => a + (e.type === type ? e.amount : 0), 0);
+/* Festes Budget = letzter Wert, der bis zu diesem Monat festgelegt wurde (0 = keins) */
+function fixedBudget(month) {
+  const key = Object.keys(state.budgets).filter(m => m <= month).sort().pop();
+  return key ? state.budgets[key] : 0;
+}
+function totals(month) {
+  const list = state.entries.filter(e => e.date.startsWith(month));
+  const spent = sum(list, 'expense'), saved = sum(list, 'saving'), income = sum(list, 'income');
+  const budget = income || fixedBudget(month);     // Einnahmen zählen, das feste Budget nur in Monaten ohne Einnahmen
+  return {list, spent, saved, income, budget, left: budget - spent - saved};
+}
+
+/* Jahr = Summe der Monate bis heute, dazu spätere Monate mit Einträgen */
+function yearTotals(y) {
+  const now = today().slice(0, 7), sumUp = {list:[], spent:0, saved:0, income:0, budget:0, left:0, months:[]};
+  for (let n = 1; n <= 12; n++) {
+    const m = y + '-' + pad(n), t = totals(m);
+    if (!t.list.length && m > now) continue;
+    for (const k of ['spent','saved','income','budget','left']) sumUp[k] += t[k];
+    sumUp.list.push(...t.list);
+    if (t.list.length) sumUp.months.push({m, ...t});
+  }
+  return sumUp;
+}
+
+/* Zugeordnete Sparbeträge bis zu einem Tag */
+const deposits = (id, day = today()) => state.entries.reduce((n, e) => n + (e.acc === id && e.date <= day ? e.amount : 0), 0);
+const dayDiff = (a, b) => { const n = x => { const [y, m, d] = x.split('-').map(Number); return Date.UTC(y, m - 1, d); }; return Math.round((n(b) - n(a)) / 86400000); };
+/* Zinsen werden am ersten Tag nach Monat, Quartal oder Jahr gutgeschrieben */
+function nextCredit(day, pay) {
+  const d = toDate(day), n = PAYOUTS[pay][1];
+  return isoDay(new Date(d.getFullYear(), (Math.floor(d.getMonth() / n) + 1) * n, 1));
+}
+/* Kontostand am Tag "until": eingetragener Stand + Sparbeträge + Zinsen ab a.since.
+   Taggenau mit 365 Tagen, mit Zinseszins ab jeder Gutschrift. rate: 2,5 % = 2500. */
+function grow(a, until) {
+  let credited = 0, last = 0, carry = a.carry || 0, day = a.since;
+  if (a.rate && day < until) {
+    const stops = state.entries.filter(e => e.acc === a.id && e.date > day && e.date <= until).map(e => e.date).sort();
+    while (day < until) {
+      const pay = nextCredit(day, a.pay), stop = stops.find(d => d > day) || until, next = pay < stop ? pay : stop;
+      carry += Math.max(0, a.base + deposits(a.id, day) + credited) * a.rate / 1e5 / 365 * dayDiff(day, next);
+      day = next;
+      if (day === pay) { last = Math.round(carry); credited += last; carry = 0; }
+    }
+  }
+  return {balance: a.base + deposits(a.id, until) + credited, credited, last, carry};
+}
+const balance = a => grow(a, today()).balance;
+const ratePct = r => (r / 1000).toLocaleString('de-DE', {maximumFractionDigits:3});
+
+/* Aktueller Wert eines Gegenstands in Cent; null = unbekannt. Gold zählt nur mit geladenem Preis, nie mit dem Beispielwert. */
+function itemValue(i) {
+  if (!i.gold) return i.value || null;
+  if (!gold) return null;
+  return Math.round(gold.oz * 100 * i.gold.weight / 1000 / (i.gold.unit === 'g' ? OZ_GRAMS : 1) * FINENESS[i.gold.fine][1] / 10000);
+}
+const boxValue = a => a.items.reduce((n, i) => n + (itemValue(i) || 0), 0);
+function gainText(value, paid) {
+  const d = value - paid, p = Math.abs(d / paid * 100).toLocaleString('de-DE', {maximumFractionDigits:1});
+  return d === 0 ? 'Kein Gewinn oder Verlust' : `${d > 0 ? 'Gewinn +' : 'Verlust '}${eur(d)} (${d > 0 ? '+' : '−'}${p} %)`;
+}
+const goldTime = () => new Date(gold.at).toLocaleString('de-DE', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'});
+
+/* ═══════════ ANZEIGE ═══════════ */
+let view = 'home', logMonth = today().slice(0, 7), editId = null, type = 'expense', picked = {expense:'essen', income:'gehalt'}, pieSel = null, span = 'month', homeYear = +today().slice(0, 4), shownDay = today();
+const TITLES = {home:'Übersicht', add:'Eintragen', log:'Verlauf', acc:'Sparkonten'};
+
+const periodTotals = () => span === 'year' ? yearTotals(homeYear) : totals(today().slice(0, 7));
+const periodName = () => span === 'year' ? String(homeYear) : new Date().toLocaleDateString('de-DE', {month:'long'});
+function yearHero(t) {
+  const big = eur(t.budget ? t.left : t.spent), now = today(), last = t.months.length ? t.months[t.months.length - 1].m : '';
+  if (!t.list.length) return `<h2>Keine Einträge</h2><p class="muted" style="margin-top:4px">Für ${homeYear} hast du nichts eingetragen.</p>`;
+  const used = t.spent + t.saved, base = Math.max(t.budget, used), pct = Math.round(used / t.budget * 100);
+  const until = now.startsWith(homeYear + '-') && last <= now.slice(0, 7) ? `Stand bis Ende ${new Date().toLocaleDateString('de-DE', {month:'long'})}.` : '';
+  return `<h2>${t.budget ? 'Übrig im Jahr' : 'Ausgaben im Jahr'} ${homeYear}</h2>
+    <p class="hero-num num ${t.budget && t.left < 0 ? 'neg' : ''} ${big.length > 11 ? 'long' : ''}">${big}</p>
+    <p class="muted small">${t.budget ? until : 'Für dieses Jahr sind keine Einnahmen eingetragen.'}</p>` + (!t.budget ? '' : `
+    <div class="meter" role="img" aria-label="${pct} Prozent vom Jahresbudget verbraucht">${t.spent ? `<i class="s" style="width:${t.spent / base * 100}%"></i>` : ''}${t.saved ? `<i class="v" style="width:${t.saved / base * 100}%"></i>` : ''}</div>
+    <div class="row small"><strong>${pct} % weg</strong><span class="num">von ${eur(t.budget)}</span></div>
+    <div class="row small muted" style="justify-content:flex-start;gap:18px;margin-top:6px"><span class="key" style="--c:var(--spent)">Ausgaben</span><span class="key" style="--c:var(--saved)">Sparen</span></div>`);
+}
+function renderMonths(t) {
+  const box = $('months'), list = t.months || [], max = Math.max(...list.map(x => x.spent), 1);
+  box.hidden = span !== 'year' || !list.length;
+  box.innerHTML = '<h2 style="margin-bottom:6px">Ausgaben pro Monat</h2>' + list.map(x => `<button class="mrow" type="button" data-go="log" data-month="${x.m}"><span>${toDate(x.m).toLocaleDateString('de-DE', {month:'short'})}</span><span class="track"><i style="width:${x.spent / max * 100}%"></i></span><b class="num">${eur(x.spent)}</b></button>`).join('');
+}
+function renderHome() {
+  const day = today(), month = day.slice(0, 7), t = periodTotals(), year = span === 'year';
+  document.querySelectorAll('[data-span]').forEach(b => b.setAttribute('aria-pressed', b.dataset.span === span));
+  const years = state.entries.map(e => +e.date.slice(0, 4)), thisYear = +day.slice(0, 4);
+  $('yearNav').hidden = !year; $('yearName').textContent = homeYear;
+  $('prevY').disabled = homeYear <= Math.min(thisYear, ...years); $('nextY').disabled = homeYear >= Math.max(thisYear, ...years);
+  renderMonths(t);
+  const now = new Date(), daysLeft = new Date(now.getFullYear(), now.getMonth() + 1, 0).getDate() - now.getDate() + 1;
+  if (year) $('hero').innerHTML = yearHero(t);
+  else if (!t.budget) {
+    $('hero').innerHTML = `<h2>Willkommen</h2><p class="muted" style="margin-top:4px">Trage deine Einnahmen ein, zum Beispiel Gehalt oder Kindergeld. Daraus berechnet die App dein Monatsbudget.</p>
+      <button class="primary" type="button" data-go="add" data-as="income">Einnahme eintragen</button>
+      <button class="second" type="button" data-open="settings">Festes Budget festlegen</button>`;
+  } else {
+    const used = t.spent + t.saved, pct = used / t.budget * 100, base = Math.max(t.budget, used);
+    const txt = eur(t.left);
+    const hint = t.left < 0 ? 'Du liegst über deinem Budget.'
+      : daysLeft === 1 ? 'Heute ist der letzte Tag des Monats.'
+      : `Das sind ${eur(Math.floor(t.left / daysLeft))} pro Tag bis Monatsende.`;
+    $('hero').innerHTML = `<div class="row"><h2>Übrig am Monatsende</h2><span class="muted small">${esc(now.toLocaleDateString('de-DE', {month:'long'}))}</span></div>
+      <p class="hero-num num ${t.left < 0 ? 'neg' : ''} ${txt.length > 11 ? 'long' : ''}">${txt}</p>
+      <p class="muted small">${hint}</p>
+      <div class="meter" role="img" aria-label="${Math.round(pct)} Prozent vom Monatsbudget verbraucht">
+        ${t.spent ? `<i class="s" style="width:${t.spent / base * 100}%"></i>` : ''}${t.saved ? `<i class="v" style="width:${t.saved / base * 100}%"></i>` : ''}
+      </div>
+      <div class="row small"><strong>${Math.round(pct)} % weg</strong>
+        ${t.income ? `<button class="linkbtn num" type="button" data-list="income">von ${eur(t.budget)} Einnahmen</button>`
+          : `<button class="linkbtn num" type="button" data-open="settings">von ${eur(t.budget)} Budget</button>`}</div>
+      <div class="row small muted num" style="justify-content:flex-start;gap:18px;margin-top:6px">
+        <span class="key" style="--c:var(--spent)">Ausgaben</span><span class="key" style="--c:var(--saved)">Sparen</span></div>`;
+  }
+  const spentToday = sum(t.list.filter(e => e.date === day), 'expense');
+  const row = (kind, label, v) => `<button class="row" type="button" data-list="${kind}"><span>${label}</span><b class="num">${eur(v)}</b>${svg(ICON.right, 16)}</button>`, im = year ? 'im Jahr' : 'im Monat';
+  $('stats').innerHTML = row('income', 'Einnahmen ' + im, t.income) + (year ? '' : row('today', 'Ausgaben heute', spentToday)) + row('expense', 'Ausgaben ' + im, t.spent) + row('saving', 'Gespart ' + im, t.saved);
+  renderPie(t);
+
+  const g = state.goal, all = sum(state.entries.filter(e => e.date <= day), 'saving');   // geplante Sparbeträge zählen noch nicht
+  $('goal').hidden = !g.target;
+  if (g.target) $('goal').innerHTML = `<div class="row"><h2>Sparziel${g.name ? ': ' + esc(g.name) : ''}</h2><span class="num">${Math.floor(all / g.target * 100)} %</span></div>
+    <div class="meter" style="margin:12px 0 8px" role="img" aria-label="${Math.floor(all / g.target * 100)} Prozent vom Sparziel erreicht"><i class="v" style="width:${Math.min(100, all / g.target * 100)}%"></i></div>
+    <p class="muted small num">${eur(all)} von ${eur(g.target)} gespart${all >= g.target ? '. Ziel erreicht!' : ''}</p>`;
+}
+
+/* Tortendiagramm: fünf größte Kategorien, der Rest als "Weitere". Die Liste darunter zeigt alle Werte. */
+function renderPie(t) {
+  const box = $('pie'), by = {}, parts2 = {};
+  const cats = catsOf('expense');
+  for (const e of t.list) if (e.type === 'expense') {
+    const g = cats[e.cat][3] || e.cat;          // Unterkategorien zählen zur Hauptgruppe
+    by[g] = (by[g] || 0) + e.amount;
+    (parts2[g] ||= {})[e.cat] = (parts2[g][e.cat] || 0) + e.amount;
+  }
+  const rows = Object.entries(by).sort((a, b) => b[1] - a[1]);
+  box.hidden = !rows.length;
+  if (!rows.length) return;
+  /* Farben in fester Reihenfolge nach Größe: So sind benachbarte Stücke immer gut unterscheidbar */
+  const color = {}, top = rows.length > 6 ? 5 : 6;
+  rows.forEach(([k], i) => { color[k] = i < top ? `var(--p${i + 1})` : 'var(--p0)'; });
+  const parts = rows.slice(0, top).map(([k, v]) => ({k, v, name:cats[k][0]}));
+  if (rows.length > top) parts.push({k:'rest', v:rows.slice(top).reduce((a, x) => a + x[1], 0), name:'Weitere'});
+  const R = 64, C = 2 * Math.PI * R, gap = parts.length > 1 ? 2 : 0, pct = v => { const p = v / t.spent * 100; return p < 1 ? '< 1 %' : Math.round(p) + ' %'; };
+  const group = k => rows.findIndex(x => x[0] === k) >= top ? 'rest' : k;
+  const selRow = rows.find(x => x[0] === pieSel), sel = selRow ? {k:group(pieSel), v:selRow[1], name:cats[pieSel][0]} : parts.find(p => p.k === pieSel);
+  let at = 0;
+  const arcs = parts.map(p => {
+    const len = p.v / t.spent * C, a = `<circle cx="90" cy="90" r="${R}" data-pie="${p.k}" ${sel && sel.k !== p.k ? 'class="dim"' : ''} style="stroke:${p.k === 'rest' ? 'var(--p0)' : color[p.k]}" stroke-dasharray="${Math.max(len - gap, .8).toFixed(2)} ${C.toFixed(2)}" stroke-dashoffset="${(-at).toFixed(2)}"/>`;
+    at += len; return a;
+  }).join('');
+  const amount = eur(sel ? sel.v : t.spent);
+  box.innerHTML = `<h2>Ausgaben nach Kategorie</h2>
+    <div class="pie"><svg viewBox="0 0 180 180" role="img" aria-label="Tortendiagramm der Ausgaben, Werte in der Liste darunter"><g transform="rotate(-90 90 90)">${arcs}</g></svg>
+      <div class="mid"><span class="muted">${esc(sel ? sel.name : 'Gesamt')}</span><b class="num" ${amount.length > 11 ? 'style="font-size:15px"' : ''}>${amount}</b>${sel ? `<span class="muted num">${pct(sel.v)}</span>` : ''}</div></div>
+    <div class="legend">${rows.map(([k, v]) => {
+      const more = Object.entries(parts2[k]).sort((a, b) => b[1] - a[1]), open = pieSel === k, has = more.length > 1 || more[0][0] !== k;
+      return `<button type="button" data-pie="${k}" aria-pressed="${open}" ${has ? `aria-expanded="${open}"` : ''}><i style="background:${color[k]}"></i>${svg(cats[k][1], 20)}<span class="nm">${esc(cats[k][0])}${has ? `<span class="chev">${svg(ICON.right, 14)}</span>` : ''}</span><span class="muted num small">${pct(v)}</span><b class="num">${eur(v)}</b></button>` +
+        (has && open ? `<div class="sub">${more.map(([c, n]) => `<div><span class="nm">${esc(c === k ? 'Allgemein' : cats[c][0])}</span><span class="muted num small">${pct(n)}</span><span class="num">${eur(n)}</span></div>`).join('')}</div>` : '');
+    }).join('')}</div>`;
+}
+
+/* Einträge nach Tagen gruppiert, neueste zuerst */
+function entryGroups(list) {
+  const day = today();
+  const days = {};
+  for (const e of list) (days[e.date] ||= []).push(e);
+  const yest = new Date(); yest.setDate(yest.getDate() - 1);
+  return Object.keys(days).sort().reverse().map(d => {
+    const label = d > day ? 'Geplant: ' + toDate(d).toLocaleDateString('de-DE', {weekday:'short', day:'numeric', month:'long'}) : d === day ? 'Heute' : d === isoDay(yest) ? 'Gestern' : toDate(d).toLocaleDateString('de-DE', {weekday:'long', day:'numeric', month:'long'});
+    const spent = sum(days[d], 'expense');
+    return `<div class="day"><span>${esc(label)}</span><span class="num">${spent ? eur(-spent) : ''}</span></div><div class="card list">` +
+      days[d].slice().reverse().map(e => {
+        const cats = catsOf(e.type), tone = {income:'inc', saving:'sv'}[e.type] || '', c = cats ? cats[e.cat] : ['Gespart', ICON.saving], acc = e.acc && state.accounts.find(a => a.id === e.acc);
+        const rep = activeRepeat(e), sub = [c[3] && cats[c[3]][0], acc && acc.name, rep && RHYTHMS[rep.every], e.note].filter(Boolean).join(' · ');
+        return `<button class="entry" type="button" data-edit="${e.id}"><span class="ic ${tone}">${svg(c[1], 21)}</span>
+          <span class="tx"><span>${esc(c[0])}</span>${sub ? `<span class="muted small">${esc(sub)}</span>` : ''}</span>
+          <b class="num ${tone}">${e.type === 'income' ? '+' + eur(e.amount) : e.type === 'saving' ? eur(e.amount) : eur(-e.amount)}</b></button>`;
+      }).join('') + '</div>';
+  }).join('');
+}
+/* Liste aus der Übersicht: nur eine Art von Einträgen im gewählten Zeitraum */
+let listKind = null, listBack = null;
+function renderList() {
+  const t = periodTotals(), kind = listKind, type = kind === 'today' ? 'expense' : kind;
+  const list = t.list.filter(e => e.type === type && (kind !== 'today' || e.date === today()));
+  const name = {income:'Einnahmen', expense:'Ausgaben', today:'Ausgaben heute', saving:'Gespart'}[kind];
+  $('listTitle').textContent = kind === 'today' ? name : `${name} ${span === 'year' ? '' : 'im '}${periodName()}`;
+  $('listBody').innerHTML = `<div class="card row"><span>Gesamt</span><b class="num" style="font-size:22px">${eur(sum(list, type))}</b></div>` +
+    (list.length ? '<p class="muted small" style="margin:0 4px 4px">Tippe auf einen Eintrag, um ihn zu ändern.</p>' + entryGroups(list) : '<p class="muted" style="margin:4px 4px 12px">Noch keine Einträge.</p>') +
+    `<button class="second" type="button" data-go="add" data-as="${type}">${{income:'Einnahme', expense:'Ausgabe', saving:'Sparbetrag'}[type]} eintragen</button>`;
+}
+function openList(kind) { listKind = kind; renderList(); $('listDlg').showModal(); $('listDlg').scrollTop = 0; }
+/* Nach dem Bearbeiten dorthin zurück, wo der Eintrag geöffnet wurde */
+function leaveEdit() {
+  const back = listBack; listBack = null;
+  if (back) { go('home'); openList(back); } else go('log');
+}
+
+function renderLog() {
+  const t = totals(logMonth), day = today();
+  $('monthName').textContent = monthLabel(logMonth);
+  $('logSum').hidden = !t.list.length;
+  $('logSum').innerHTML = (t.income ? `<div class="row"><span>Eingenommen</span><b class="num">${eur(t.income)}</b></div>` : '') + `<div class="row"><span>Ausgegeben</span><b class="num">${eur(t.spent)}</b></div>
+    <div class="row"><span>Gespart</span><b class="num">${eur(t.saved)}</b></div>` +
+    (t.budget ? `<div class="row"><span>Übrig</span><b class="num ${t.left < 0 ? 'neg' : ''}">${eur(t.left)}</b></div>` : '');
+  if (!t.list.length) {
+    $('log').innerHTML = `<div class="card empty"><h2>Keine Einträge</h2><p class="muted">Im ${esc(monthLabel(logMonth))} hast du nichts eingetragen.</p><button class="primary" type="button" data-go="add">Eintrag hinzufügen</button></div>`;
+    return;
+  }
+  $('log').innerHTML = entryGroups(t.list);
+}
+function renderForm() {
+  const cats = catsOf(type), chosen = picked[type];
+  document.querySelectorAll('[data-type]').forEach(b => b.setAttribute('aria-pressed', b.dataset.type === type));
+  $('catCard').hidden = !cats;
+  $('cats').classList.toggle('three', type === 'income');
+  const tile = (attr, icon, name) => `<button type="button" ${attr}>${svg(icon)}<span class="nm">${esc(name)}</span></button>`;
+  const top = cats && (cats[chosen][3] || chosen);
+  $('cats').innerHTML = !cats ? '' : Object.entries(cats).filter(([k, c]) => !c[3] && (!c[2] || k === top))
+    .map(([k, c]) => tile(`role="radio" aria-checked="${k === top}" data-cat="${k}"`, c[1], c[0])).join('');
+  $('subs').hidden = type !== 'expense' || top === 'sonst';
+  if (type === 'expense') {
+    const subs = Object.entries(cats).filter(([k, c]) => c[3] === top && (!c[2] || k === chosen));
+    $('subs').innerHTML = (subs.length ? [[top, ['Allgemein']], ...subs].map(([k, c]) => `<button type="button" role="radio" aria-checked="${k === chosen}" data-sub="${k}">${esc(c[0])}</button>`).join('') : '') +
+      `<button type="button" id="newSub" data-newsub="${top}">+ Unterkategorie</button>`;
+  }
+  const own = state.cats.find(c => c.id === chosen);
+  $('editCat').hidden = !own; $('editCat').textContent = own ? `„${own.name}“ ändern` : '';
+  const konten = state.accounts.filter(a => a.kind === 'konto'), was = $('acc').value;
+  $('accField').hidden = type !== 'saving' || !konten.length;
+  $('acc').innerHTML = '<option value="">Kein Konto</option>' + konten.map(a => `<option value="${a.id}">${esc(a.name)}</option>`).join('');
+  $('acc').value = konten.some(a => a.id === was) ? was : '';
+  $('saveBtn').textContent = editId ? 'Änderungen speichern' : {expense:'Ausgabe speichern', income:'Einnahme speichern', saving:'Sparbetrag speichern'}[type];
+  $('editBtns').hidden = !editId;
+}
+function interestLine(a) {
+  if (!a.rate) return '';
+  const on = nextCredit(today(), a.pay);
+  return `<span class="muted small wraps">${ratePct(a.rate)} % Zinsen, am ${on.split('-').reverse().slice(0, 2).join('.')}. etwa +${eur(grow(a, on).last)}</span>`;
+}
+function itemRow(a, i) {
+  const v = itemValue(i), g = i.gold;
+  const sub = [g && `${(g.weight / 1000).toLocaleString('de-DE', {maximumFractionDigits:3})} ${g.unit === 'g' ? 'g' : g.weight === 1000 ? 'Feinunze' : 'Feinunzen'}, ${FINENESS[g.fine][0].split(' ')[0]}`, i.bought && 'gekauft am ' + i.bought.split('-').reverse().join('.'), i.paid && 'bezahlt ' + eur(i.paid), i.note].filter(Boolean).join(' · ');
+  return `<button class="entry" type="button" data-item="${a.id} ${i.id}"><span class="ic ${g ? 'au' : ''}">${svg(g ? ICON.bar : ICON.vault, 21)}</span>
+    <span class="tx"><span>${esc(i.name)}</span>${sub ? `<span class="muted small wraps">${esc(sub)}</span>` : ''}${v && i.paid ? `<span class="small wraps ${v > i.paid ? 'inc' : v < i.paid ? 'neg' : 'muted'}">${gainText(v, i.paid)}</span>` : ''}</span>
+    ${v ? `<b class="num">${eur(v)}</b>` : g ? '<span class="muted small">Preis fehlt</span>' : ''}</button>`;
+}
+/* Neueste Käufe zuerst, Gegenstände ohne Datum am Ende */
+const sortItems = items => items.slice().sort((x, y) => x.bought === y.bought ? 0 : !x.bought ? 1 : !y.bought ? -1 : x.bought < y.bought ? 1 : -1);
+function boxHead(a) {
+  const v = boxValue(a), n = a.items.length;
+  return `<button class="entry boxhead" type="button" data-box="${a.id}" aria-expanded="${!a.closed}"><span class="ic sv">${svg(ICON.vault, 21)}</span>
+    <span class="tx"><span>${esc(a.name)}</span><span class="muted small">${n === 1 ? '1 Gegenstand' : n + ' Gegenstände'}</span></span>${v ? `<b class="num">${eur(v)}</b>` : ''}<span class="chev">${svg(ICON.right, 18)}</span></button>`;
+}
+function boxFoot(a) {
+  const both = a.items.filter(i => i.paid && itemValue(i)), paid = both.reduce((n, i) => n + i.paid, 0), now = both.reduce((n, i) => n + itemValue(i), 0);
+  const line = both.length > 1 ? `<p class="small" style="margin:0 4px 8px">Zusammen bezahlt ${eur(paid)}, jetzt ${eur(now)}. <span class="${now > paid ? 'inc' : now < paid ? 'neg' : ''}">${gainText(now, paid)}</span></p>` : '';
+  if (!a.items.some(i => i.gold)) return line;
+  return line + `<p class="muted small" style="margin:0 4px 12px">${gold ? `Goldpreis vom ${esc(goldTime())} Uhr: ${eurFmt.format(gold.oz)} pro Feinunze. Das ist der reine Materialwert, beim Verkauf bekommst du meist etwas anderes.`
+    : 'Der Goldpreis ist noch nicht geladen. Gold fehlt deshalb in der Summe.'}</p>`;
+}
+function renderAcc() {
+  const konten = state.accounts.filter(a => a.kind === 'konto'), boxes = state.accounts.filter(a => a.kind === 'fach');
+  const money = konten.reduce((n, a) => n + balance(a), 0), things = boxes.reduce((n, a) => n + boxValue(a), 0), all = eur(money + things);
+  const add = (kind, cls) => `<button class="${cls}" type="button" data-newacc="${kind}">${kind === 'konto' ? 'Konto hinzufügen' : 'Schließfach hinzufügen'}</button>`;
+  if (!state.accounts.length) {
+    $('v-acc').innerHTML = `<div class="card empty"><h2>Noch keine Sparkonten</h2><p class="muted">Lege Konten wie Tagesgeld oder Trade Republic an und halte fest, was im Bankschließfach liegt.</p>${add('konto', 'primary')}${add('fach', 'second')}</div>`;
+    return;
+  }
+  $('v-acc').innerHTML = `<div class="card"><h2>Gesamt</h2><p class="hero-num num ${all.length > 11 ? 'long' : ''}">${all}</p>` +
+    (konten.length && boxes.length ? `<div class="stats" style="margin-top:14px"><div class="row"><span>Auf Konten</span><b class="num">${eur(money)}</b></div><div class="row"><span>Im Schließfach</span><b class="num">${eur(things)}</b></div></div>` : '') + '</div>' +
+    (konten.length ? `<p class="grouphead">Konten</p><div class="card list">${konten.map(a => `<button class="entry" type="button" data-acc="${a.id}"><span class="ic sv">${svg(ICON.acc, 21)}</span><span class="tx"><span>${esc(a.name)}</span>${interestLine(a)}</span><b class="num">${eur(balance(a))}</b></button>`).join('')}</div>` : '') +
+    boxes.map(a => `<div class="card list" style="margin-top:12px">${boxHead(a)}${a.closed ? '' : sortItems(a.items).map(i => itemRow(a, i)).join('') + `
+        <button class="entry" type="button" data-item="${a.id}" style="color:var(--accent);font-weight:500"><span class="ic">${svg(ICON.plus, 21)}</span>Gegenstand hinzufügen</button>
+        <button class="entry" type="button" data-acc="${a.id}" style="color:var(--accent);font-weight:500"><span class="ic">${svg(ICON.sliders, 21)}</span>Name ändern oder löschen</button>`}</div>${a.closed ? '' : boxFoot(a)}`).join('') +
+    add('konto', 'second') + add('fach', 'second');
+}
+function renderTheme() {
+  const name = state.theme !== 'auto' ? state.theme : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+  document.documentElement.dataset.theme = name;
+  document.querySelector('meta[name=theme-color]').content = {light:'#f2f2f7', dark:'#000000', pink:'#fdeef4'}[name];
+  document.querySelectorAll('[data-t]').forEach(b => b.setAttribute('aria-pressed', b.dataset.t === state.theme));
+  setIcon();
+}
+function render() {
+  renderTheme(); renderHome(); renderLog(); renderForm(); renderAcc();
+  if ($('listDlg').open) renderList();
+  $('title').textContent = view === 'add' && editId ? 'Bearbeiten' : TITLES[view];
+  for (const v in TITLES) $('v-' + v).hidden = v !== view;
+  document.querySelectorAll('nav [data-go]').forEach(b => b.dataset.go === view ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
+  const reps = state.repeats.filter(q => !q.ended);
+  $('repBox').hidden = !reps.length;
+  $('repList').innerHTML = reps.map(q => { const acc = state.accounts.find(a => a.id === q.acc), n = q.type === 'saving' ? 'Sparen' + (acc ? ' auf ' + acc.name : '') : catName(q); return `<div class="row" style="align-items:center"><span style="min-width:0;overflow-wrap:anywhere">${esc(n)}, ${q.type === 'income' ? '+' + eur(q.amount) : q.type === 'saving' ? eur(q.amount) : eur(-q.amount)}
+    <span class="muted small" style="display:block">${RHYTHMS[q.every]}, nächstes Mal am ${nextDate(q).split('-').reverse().join('.')}${q.note ? '<br>' + esc(q.note) : ''}</span></span>
+    <button class="linkbtn danger" type="button" data-endrep="${q.id}" aria-label="Wiederholung ${esc(n)} beenden">Beenden</button></div>`; }).join('');
+  $('backupInfo').textContent = `${state.entries.length} ${state.entries.length === 1 ? 'Eintrag' : 'Einträge'} auf diesem Gerät. ` +
+    (state.lastBackup ? 'Letzter Export: ' + new Date(state.lastBackup).toLocaleDateString('de-DE') + '.' : 'Noch kein Backup exportiert.');
+}
+function go(v) {
+  if (editId) resetForm();          // Bearbeiten beim Tab-Wechsel verwerfen
+  view = v; render(); scrollTo(0, 0);
+  if (v === 'acc') refreshGold();
+}
+
+let toastTimer;
+function toast(msg, action, fn) {
+  const t = $('toast');
+  t.textContent = ''; const s = document.createElement('span'); s.textContent = msg; t.append(s);
+  if (action) { const b = document.createElement('button'); b.type = 'button'; b.textContent = action; b.onclick = () => { t.hidden = true; fn(); }; t.append(b); }
+  /* Ein offenes Blatt liegt über der Seite, deshalb wandert der Hinweis hinein */
+  (document.querySelector('dialog[open]') || document.querySelector('[role=status]')).append(t);
+  t.hidden = false; clearTimeout(toastTimer); toastTimer = setTimeout(() => t.hidden = true, action ? 6000 : 3500);
+}
+
+/* ═══════════ EINTRAGEN ═══════════ */
+function showErr(id, msg) { $(id).textContent = msg || ''; $(id).hidden = !msg; }
+function resetForm() {
+  editId = null; type = 'expense'; $('repeat').value = 'none'; $('acc').value = ''; $('amount').value = ''; $('note').value = ''; $('date').value = today(); showErr('formErr');
+}
+function startEdit(id) {
+  const e = state.entries.find(x => x.id === id); if (!e) return;
+  editId = id; type = e.type; if (e.cat) picked[type] = e.cat;
+  $('amount').value = inputAmount(e.amount); $('date').value = e.date; $('note').value = e.note; $('repeat').value = (activeRepeat(e) || {every:'none'}).every; showErr('formErr');
+  view = 'add'; render(); $('acc').value = e.acc || ''; scrollTo(0, 0);
+}
+function askSeries(title, one, all, onOne, onAll) {
+  $('serTitle').textContent = title; $('serOne').textContent = one; $('serAll').textContent = all; $('serOne').hidden = !onOne;
+  $('serOne').onclick = () => { $('seriesDlg').close(); onOne(); };
+  $('serAll').onclick = () => { $('seriesDlg').close(); onAll(); };
+  $('seriesDlg').showModal();
+}
+/* Übernimmt eine Änderung und bietet an, sie zurückzunehmen */
+function commitUndo(change, msg, then) {
+  const before = {entries:state.entries, repeats:state.repeats, cats:state.cats, accounts:state.accounts};
+  if (!commit(change)) return false;
+  if (then) then();
+  toast(msg, 'Rückgängig', () => commit(before)); return true;
+}
+function removeEntry(id) {
+  const e = state.entries.find(x => x.id === id); if (!e) return;
+  const one = () => commitUndo({entries: state.entries.filter(x => x.id !== id)}, 'Eintrag gelöscht', leaveEdit);
+  if (!activeRepeat(e)) return one();
+  askSeries('Eintrag löschen', 'Nur diesen Eintrag löschen', 'Diesen und alle späteren löschen', one, () => {
+    commitUndo({repeats: state.repeats.map(q => q.id === e.rid ? {...q, ended:true} : q),
+      entries: state.entries.filter(x => x.id !== id && !(x.rid === e.rid && x.date > e.date))}, 'Wiederholung beendet', leaveEdit);
+  });
+}
+$('form').addEventListener('submit', ev => {
+  ev.preventDefault();
+  const amount = parseAmount($('amount').value), date = $('date').value;
+  if (!amount) { showErr('formErr', 'Gib einen Betrag über 0 € ein, zum Beispiel 12,50.'); $('amount').focus(); return; }
+  if (!validDay(date)) { showErr('formErr', 'Wähle ein Datum aus.'); $('date').focus(); return; }
+  const e = {id: editId || newId(), type, amount, date, note: $('note').value.trim(), cat: type === 'saving' ? null : picked[type]};
+  if (type === 'saving' && $('acc').value) e.acc = $('acc').value;
+  const every = $('repeat').value;
+  const prev = state.entries.find(x => x.id === editId), active = activeRepeat(prev);
+  const put = list => prev ? list.map(x => x.id === prev.id ? e : x) : [...list, e];
+  const finish = (change, msg) => {
+    if (!commit(change)) return;
+    document.activeElement.blur(); resetForm();
+    if (prev) logMonth = date.slice(0, 7);
+    if (prev) leaveEdit(); else go('home');
+    toast(msg);
+  };
+  const done = prev ? 'Änderungen gespeichert' : `${eur(amount)} ${{saving:'gespart', income:'eingenommen', expense:'eingetragen'}[e.type]}`;
+  if (prev && prev.rid) e.rid = prev.rid;
+
+  if (every === 'none') {
+    if (!active) return finish({entries: put(state.entries)}, done);
+    const end = endRepeat(prev.rid, prev.id); delete e.rid;
+    return finish({...end, entries: put(end.entries)}, 'Wiederholung beendet');
+  }
+  /* Neue Wiederholung ab diesem Eintrag; spätere Einträge der alten werden ersetzt */
+  const start = () => {
+    const limit = new Date(); limit.setFullYear(limit.getFullYear() - 3);
+    if (date < isoDay(limit)) { showErr('formErr', 'Eine Wiederholung darf höchstens drei Jahre in der Vergangenheit beginnen.'); $('date').focus(); return; }
+    const old = prev && prev.rid, rid = newId(), {id, date: _, ...rest} = e;
+    e.rid = rid;
+    const list = old ? state.entries.filter(x => x.rid !== old || x.id === prev.id || x.date < prev.date) : state.entries;
+    finish({entries: put(list), repeats: [...state.repeats.map(q => q.id === old ? {...q, ended:true} : q), {...rest, id:rid, every, start:date, done:date, ended:false}]},
+      `${prev ? 'Gespeichert' : done}, wiederholt sich ${RHYTHMS[every].toLowerCase()}`);
+  };
+  const later = prev && prev.rid && state.entries.some(x => x.rid === prev.rid && x.date > prev.date);
+  if (!active && !later) return start();
+  const one = () => finish({entries: put(state.entries)}, done);
+  if (active && every === active.every && ['type','amount','date','note','cat','acc'].every(k => e[k] === prev[k])) return one();
+  askSeries('Wiederholung ändern', 'Nur diesen Eintrag ändern', 'Diesen und alle späteren ändern', active && every === active.every ? one : null, start);
+});
+$('cancelEdit').onclick = leaveEdit;
+$('delBtn').onclick = () => removeEntry(editId);
+
+/* ═══════════ EIGENE KATEGORIEN ═══════════ */
+let catId = null, catIcon = 'tag';
+function renderIcons() {
+  $('iconGrid').innerHTML = Object.entries(ICONS).map(([k, i]) => `<button type="button" role="radio" aria-checked="${k === catIcon}" aria-label="${i[0]}" data-icon="${k}">${svg(i[1])}</button>`).join('');
+}
+function openCat(id, parent) {
+  const c = state.cats.find(x => x.id === id);
+  catId = c ? id : null; catIcon = c ? c.icon : type === 'income' ? 'hand-coins' : 'tag';
+  $('catTitle').textContent = c ? 'Kategorie bearbeiten' : parent ? 'Neue Unterkategorie' : 'Neue Kategorie';
+  /* Eine Kategorie mit Unterkategorien bleibt selbst Hauptgruppe */
+  $('catParentField').hidden = type !== 'expense' || !!c && state.cats.some(x => x.parent === id);
+  $('catParent').innerHTML = '<option value="">Keine</option>' + (type !== 'expense' ? '' : Object.entries(catsOf('expense')).filter(([k, x]) => !x[3] && !x[2] && k !== id && k !== 'sonst').map(([k, x]) => `<option value="${k}">${esc(x[0])}</option>`).join(''));
+  $('catParent').value = (c ? c.parent : parent) || ''; if ($('catParent').selectedIndex < 0) $('catParent').value = '';
+  $('catName').value = c ? c.name : ''; $('catDel').hidden = !c; showErr('catErr'); renderIcons(); $('catDlg').showModal();
+}
+$('newCat').onclick = () => openCat();
+$('editCat').onclick = () => openCat(picked[type]);
+$('catForm').addEventListener('submit', ev => {
+  ev.preventDefault();
+  const name = $('catName').value.trim(), low = name.toLowerCase(), parent = type === 'expense' ? $('catParent').value : '';
+  if (!name) { showErr('catErr', 'Gib eine Bezeichnung ein.'); $('catName').focus(); return; }
+  const twin = Object.entries(catsOf(type)).find(([k, c]) => k !== catId && c[0].toLowerCase() === low && (c[3] || '') === parent);
+  if (twin && !twin[1][2]) { showErr('catErr', 'Diese Kategorie gibt es schon.'); $('catName').focus(); return; }
+  const id = catId || (twin ? twin[0] : 'c' + newId()), c = {id, type, name, icon:catIcon, hidden:false, parent};   // entfernte Kategorie gleichen Namens lebt wieder auf
+  if (!commit({cats: state.cats.some(x => x.id === id) ? state.cats.map(x => x.id === id ? c : x) : [...state.cats, c]})) return;
+  picked[type] = id; renderForm(); $('catDlg').close();
+});
+$('catDel').onclick = () => {          // alte Einträge behalten Namen und Symbol, Unterkategorien werden eigenständig
+  const id = catId; picked[type] = type === 'income' ? 'gehalt' : 'essen';
+  $('catDlg').close(); commitUndo({cats: state.cats.map(c => c.id === id ? {...c, hidden:true} : c.parent === id ? {...c, parent:''} : c)}, 'Kategorie entfernt');
+};
+
+/* ═══════════ SPARKONTEN & SCHLIESSFACH ═══════════ */
+let accId = null, accKind = 'konto', itemId = null;
+const editAcc = (id, fn) => state.accounts.map(a => a.id === id ? fn(a) : a);
+function openAcc(id, kind) {
+  const a = state.accounts.find(x => x.id === id);
+  accId = a ? id : null; accKind = a ? a.kind : kind;
+  const box = accKind === 'fach';
+  $('accTitle').textContent = (box ? 'Schließfach' : 'Konto') + (a ? ' bearbeiten' : ' hinzufügen');
+  $('accName').value = a ? a.name : box ? 'Schließfach' : ''; $('accName').placeholder = box ? 'z. B. Schließfach' : 'z. B. Tagesgeldkonto';
+  $('accBal').value = a && !box ? inputAmount(balance(a)) : '';
+  $('accRate').value = a && a.rate ? ratePct(a.rate) : ''; $('accPayout').value = a && a.pay || 'month';
+  const earned = a ? a.earned + grow(a, today()).credited : 0;
+  $('accEarned').textContent = `Bisher gutgeschriebene Zinsen: ${eur(earned)}`; $('accEarned').hidden = !earned;
+  $('accRateField').hidden = box; showPayout();
+  $('accBalField').hidden = $('accHint').hidden = box; $('accPay').hidden = !a || box; $('accDel').hidden = !a;
+  showErr('accErr'); $('accDlg').showModal();
+}
+const showPayout = () => { $('accPayoutField').hidden = accKind === 'fach' || !$('accRate').value.trim(); };
+$('accRate').oninput = showPayout;
+$('accPayout').innerHTML = Object.entries(PAYOUTS).map(([k, p]) => `<option value="${k}">${p[0]}</option>`).join('');
+/* "2,25" oder "2.25 %" → 2250; leer → 0; ungültig → null */
+function parseRate(t) {
+  const x = t.replace(/[\s%]/g, '').replace(',', '.');
+  return !x ? 0 : /^\d{1,2}(\.\d{1,3})?$/.test(x) ? Math.round(Number(x) * 1000) : null;
+}
+$('accForm').addEventListener('submit', ev => {
+  ev.preventDefault();
+  const name = $('accName').value.trim(), bt = $('accBal').value.trim();
+  if (!name) { showErr('accErr', 'Gib eine Bezeichnung ein.'); $('accName').focus(); return; }
+  const old = state.accounts.find(a => a.id === accId), same = old && bt === inputAmount(balance(old)), b = accKind === 'fach' || !bt ? 0 : same ? balance(old) : parseAmount(bt);
+  if (b === null) { showErr('accErr', 'Der Stand ist keine gültige Zahl.'); $('accBal').focus(); return; }
+  const rate = accKind === 'fach' ? 0 : parseRate($('accRate').value), pay = $('accPayout').value, day = today();
+  if (rate === null) { showErr('accErr', 'Gib den Zinssatz als Zahl unter 100 ein, zum Beispiel 2,25.'); $('accRate').focus(); return; }
+  let next = old ? {...old, name} : {id:newId(), kind:accKind, name, base:b, items:[], rate, pay, since:rate ? day : '', carry:0, earned:0};
+  /* Neuer Stand oder Zinssatz: bisherige Zinsen festschreiben und ab heute neu rechnen */
+  if (old && accKind === 'konto' && (!same || rate !== old.rate || (rate && pay !== old.pay))) {
+    const g = grow(old, day);
+    next = {...next, base: b - deposits(old.id), rate, pay, since:rate ? day : '', carry:rate ? Math.round(g.carry * 1000) / 1000 : 0, earned:old.earned + g.credited};
+  }
+  if (!commit({accounts: old ? editAcc(accId, () => next) : [...state.accounts, next]})) return;
+  $('accDlg').close(); toast('Gespeichert');
+});
+$('accPay').onclick = () => { const id = accId; $('accDlg').close(); go('add'); type = 'saving'; renderForm(); $('acc').value = id; $('amount').focus(); };
+$('accDel').onclick = () => {
+  const id = accId, off = ({acc, ...e}) => acc === id ? e : acc ? {...e, acc} : e;
+  $('accDlg').close();
+  commitUndo({accounts: state.accounts.filter(a => a.id !== id), entries: state.entries.map(off), repeats: state.repeats.map(off)}, accKind === 'fach' ? 'Schließfach gelöscht' : 'Konto gelöscht');
+};
+let itemGold = false;
+$('itemFine').innerHTML = Object.entries(FINENESS).map(([k, f]) => `<option value="${k}">${f[0]}</option>`).join('');
+/* Gewicht in Tausendsteln: "31,1" → 31100, "1.000" → 1000000 */
+function parseWeight(t) {
+  let x = t.replace(/\s/g, '');
+  if (x.includes(',')) x = x.replace(/\.(?=\d{3})/g, '').replace(',', '.');
+  else if (/^\d{1,3}(\.\d{3})+$/.test(x)) x = x.replace(/\./g, '');
+  const n = /^\d{1,6}(\.\d{1,3})?$/.test(x) ? Math.round(Number(x) * 1000) : 0;
+  return n || null;
+}
+/* Zeigt den aktuellen Wert schon beim Eintippen */
+function previewItem() {
+  document.querySelectorAll('[data-itemkind]').forEach(b => b.setAttribute('aria-pressed', (b.dataset.itemkind === 'gold') === itemGold));
+  $('itemWeightField').hidden = $('itemFineField').hidden = !itemGold; $('itemValField').hidden = itemGold;
+  $('itemName').placeholder = itemGold ? 'z. B. Krügerrand' : 'z. B. Testament';
+  const weight = parseWeight($('itemWeight').value), paid = parseAmount($('itemPaid').value);
+  const v = itemGold ? weight && itemValue({gold:{weight, unit:$('itemUnit').value, fine:$('itemFine').value}}) : parseAmount($('itemVal').value);
+  $('itemNow').textContent = itemGold && !gold ? 'Der Goldpreis ist noch nicht geladen. Der Wert erscheint, sobald er da ist.'
+    : !v ? '' : [itemGold && `Aktueller Materialwert: ${eur(v)}.`, paid && gainText(v, paid) + '.'].filter(Boolean).join(' ');
+}
+$('itemForm').addEventListener('input', previewItem);
+function openItem(ref) {
+  const [a, i] = ref.split(' '), it = state.accounts.find(x => x.id === a).items.find(x => x.id === i);
+  accId = a; itemId = it ? i : null;
+  $('itemTitle').textContent = it ? 'Gegenstand bearbeiten' : 'Gegenstand hinzufügen';
+  $('itemName').value = it ? it.name : ''; $('itemVal').value = it && it.value ? inputAmount(it.value) : ''; $('itemNote').value = it ? it.note : '';
+  itemGold = !!(it && it.gold); $('itemPaid').value = it && it.paid ? inputAmount(it.paid) : '';
+  $('itemBought').value = it ? it.bought : '';
+  $('itemWeight').value = itemGold ? (it.gold.weight / 1000).toLocaleString('de-DE', {maximumFractionDigits:3, useGrouping:false}) : '';
+  $('itemUnit').value = itemGold ? it.gold.unit : 'g'; $('itemFine').value = itemGold ? it.gold.fine : 'f9999'; previewItem(); refreshGold();
+  $('itemDel').hidden = !it; showErr('itemErr'); $('itemDlg').showModal();
+}
+$('itemForm').addEventListener('submit', ev => {
+  ev.preventDefault();
+  const name = $('itemName').value.trim(), pt = $('itemPaid').value.trim(), paid = pt ? parseAmount(pt) : 0, weight = parseWeight($('itemWeight').value), vt = itemGold ? '' : $('itemVal').value.trim(), value = vt ? parseAmount(vt) : 0;
+  if (!name) { showErr('itemErr', 'Gib eine Bezeichnung ein.'); $('itemName').focus(); return; }
+  if (value === null) { showErr('itemErr', 'Der Wert ist keine gültige Zahl.'); $('itemVal').focus(); return; }
+  if (itemGold && !weight) { showErr('itemErr', 'Gib das Gewicht ein, zum Beispiel 31,1.'); $('itemWeight').focus(); return; }
+  if (paid === null) { showErr('itemErr', 'Der Kaufpreis ist keine gültige Zahl.'); $('itemPaid').focus(); return; }
+  const bought = $('itemBought').value;
+  if (bought > today()) { showErr('itemErr', 'Das Kaufdatum liegt in der Zukunft.'); $('itemBought').focus(); return; }
+  const it = {id:itemId || newId(), name, value, note:$('itemNote').value.trim(), paid, bought:validDay(bought) ? bought : '', gold: itemGold ? {weight, unit:$('itemUnit').value, fine:$('itemFine').value} : null};
+  if (!commit({accounts: editAcc(accId, a => ({...a, items: itemId ? a.items.map(x => x.id === itemId ? it : x) : [...a.items, it]}))})) return;
+  $('itemDlg').close(); toast('Gespeichert');
+});
+$('itemDel').onclick = () => { const id = itemId; $('itemDlg').close(); commitUndo({accounts: editAcc(accId, a => ({...a, items: a.items.filter(x => x.id !== id)}))}, 'Gegenstand gelöscht'); };
+
+/* ═══════════ EINSTELLUNGEN & BACKUP ═══════════ */
+function openSettings() {
+  const b = fixedBudget(today().slice(0, 7));
+  $('sBudget').value = b ? inputAmount(b) : ''; $('sGoalName').value = state.goal.name; $('sGoal').value = state.goal.target ? inputAmount(state.goal.target) : '';
+  showErr('setErr'); $('settings').showModal();
+}
+$('setForm').addEventListener('submit', ev => {
+  ev.preventDefault();
+  const bt = $('sBudget').value.trim(), b = bt ? parseAmount(bt) : 0, gt = $('sGoal').value.trim(), g = gt ? parseAmount(gt) : 0;
+  if (b === null) { showErr('setErr', 'Das Budget ist keine gültige Zahl.'); $('sBudget').focus(); return; }
+  if (g === null) { showErr('setErr', 'Der Zielbetrag ist keine gültige Zahl.'); $('sGoal').focus(); return; }
+  const m = today().slice(0, 7), budgets = {...state.budgets};
+  if (fixedBudget(m) !== b) budgets[m] = b;
+  if (commit({budgets, goal:{name:$('sGoalName').value.trim(), target:g}})) { $('settings').close(); toast('Gespeichert'); }
+});
+
+$('exportBtn').onclick = async () => {
+  const stamp = new Date().toISOString();
+  const json = JSON.stringify({app:'finanzmanager', version:1, exportedAt:stamp, data:state}, null, 2);
+  const name = `finanzen-backup-${today()}.json`, file = new File([json], name, {type:'application/json'});
+  let share = false; try { share = matchMedia('(pointer:coarse)').matches && navigator.canShare && navigator.canShare({files:[file]}); } catch (_) {}
+  if (share) {
+    try { await navigator.share({files:[file]}); commit({lastBackup:stamp}); toast('Backup exportiert'); return; }
+    catch (e) { if (e.name === 'AbortError') return; }     // Abbruch durch Nutzer, sonst Download versuchen
+  }
+  const a = document.createElement('a'); a.href = URL.createObjectURL(file); a.download = name;
+  document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 60000);
+  commit({lastBackup:stamp}); toast('Backup exportiert');
+};
+
+let incoming = null;
+$('importBtn').onclick = () => $('file').click();
+$('file').onchange = async () => {
+  const f = $('file').files[0]; $('file').value = ''; if (!f) return;
+  try {
+    const j = JSON.parse(await f.text()), raw = j && j.data ? j.data : j;
+    incoming = clean(raw);
+    const skipped = raw.entries.length - incoming.entries.length;
+    $('impInfo').textContent = `Das Backup enthält ${incoming.entries.length} Einträge. Auf diesem Gerät sind ${state.entries.length}.` +
+      (skipped ? ` ${skipped} ungültige Einträge werden ausgelassen.` : '');
+    $('settings').close(); $('importDlg').showModal();
+  } catch (e) { toast('Diese Datei ist kein gültiges Backup.'); }
+};
+function finishImport(change) {
+  const before = state;
+  if (!commit(change)) return;
+  $('importDlg').close(); go('home'); toast('Backup importiert', 'Rückgängig', () => commit(before));
+}
+$('impMerge').onclick = () => {
+  const have = new Set(state.entries.map(e => e.id)), extra = (mine, other) => [...mine, ...other.filter(x => !mine.some(y => y.id === x.id))];
+  finishImport(clean({...state, cats: extra(state.cats, incoming.cats),
+    accounts: extra(state.accounts.map(a => { const b = incoming.accounts.find(x => x.id === a.id); return b ? {...a, items: extra(a.items, b.items)} : a; }), incoming.accounts),
+    entries:[...state.entries, ...incoming.entries.filter(e => !have.has(e.id))],
+    repeats:[...state.repeats, ...incoming.repeats.filter(q => !state.repeats.some(x => x.id === q.id))],
+    budgets:{...incoming.budgets, ...state.budgets}, goal: state.goal.target ? state.goal : incoming.goal}));
+};
+$('impReplace').onclick = () => finishImport(incoming);
+
+/* ═══════════ APP-ICON ═══════════
+   iOS liest das Icon nur beim Hinzufügen zum Home-Bildschirm. Ohne eigene Wahl passt es zum Design. */
+const ICON_KEY = 'finanzmanager.icon';
+const APP_ICONS = {'glas-dunkel':'Glas, Dunkel', 'glas-rosa':'Glas, Rosa', 'schwein-dunkel':'Sparschwein, Dunkel', 'schwein-rosa':'Sparschwein, Rosa'};
+const isInstalled = () => navigator.standalone === true || matchMedia('(display-mode: standalone)').matches;
+let appIcon = null;
+try { appIcon = localStorage.getItem(ICON_KEY); } catch (_) {}
+function setIcon() {
+  const k = Object.hasOwn(APP_ICONS, appIcon) ? appIcon : document.documentElement.dataset.theme === 'pink' ? 'glas-rosa' : 'glas-dunkel';
+  for (const rel of ['apple-touch-icon', 'icon']) {
+    const old = document.querySelector(`link[rel="${rel}"]`), href = `icons/${k}.png`;
+    if (old.getAttribute('href') === href) continue;
+    const link = document.createElement('link'); link.rel = rel; link.href = href; old.replaceWith(link);
+  }
+  const app = isInstalled();
+  $('appIcons').hidden = app; $('iconSteps').hidden = !app;
+  $('iconHint').textContent = app ? 'iOS legt das Icon beim Hinzufügen zum Home-Bildschirm fest. Zur Wahl stehen Glas und Sparschwein, jeweils in Dunkel und Rosa.'
+    : 'Wähle zuerst das Icon. Tippe dann in Safari auf Teilen und „Zum Home-Bildschirm“.';
+  document.querySelectorAll('[data-appicon]').forEach(b => b.setAttribute('aria-pressed', b.dataset.appicon === k));
+}
+$('appIcons').innerHTML = Object.entries(APP_ICONS).map(([k, n]) => `<button type="button" data-appicon="${k}"><img src="icons/${k}.png" alt="" loading="lazy">${n}</button>`).join('');
+
+/* ═══════════ FACE-ID-SPERRE (Passkey) ═══════════
+   Sperrt die Anzeige der App. Die Daten im localStorage werden NICHT verschlüsselt.
+   Die Sperre liegt unter eigenem Schlüssel und ist nicht Teil des Backups. */
+const LOCK_KEY = 'finanzmanager.lock';
+const LOCK_AFTER_MS = 60000;                       // im Hintergrund, bevor erneut gesperrt wird
+const root = document.documentElement;
+const b64 = buf => btoa(String.fromCharCode(...new Uint8Array(buf)));
+const unb64 = t => Uint8Array.from(atob(t), c => c.charCodeAt(0));
+const rand = n => crypto.getRandomValues(new Uint8Array(n));
+let lockCfg = null, pendingLock = null, hiddenAt = 0, authCtl = null;
+try { lockCfg = JSON.parse(localStorage.getItem(LOCK_KEY)); } catch (_) {}
+
+/* Code ohne verwechselbare Zeichen (kein 0/O, 1/I/L) */
+const CODE_CHARS = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
+function makeCode() {
+  let c = '';
+  while (c.length < 12) for (const n of rand(24)) if (n < 248 && c.length < 12) c += CODE_CHARS[n % 31];
+  return c.match(/.{4}/g).join('-');
+}
+async function hashCode(code, salt) {
+  const text = code.toUpperCase().replace(/[^A-Z0-9]/g, '');
+  const key = await crypto.subtle.importKey('raw', new TextEncoder().encode(text), 'PBKDF2', false, ['deriveBits']);
+  return b64(await crypto.subtle.deriveBits({name:'PBKDF2', hash:'SHA-256', salt:unb64(salt), iterations:200000}, key, 256));
+}
+async function lockAvailable() {
+  try { return isSecureContext && await PublicKeyCredential.isUserVerifyingPlatformAuthenticatorAvailable(); } catch (_) { return false; }
+}
+/* Fragt Face ID ab. true nur, wenn das Gerät die Person geprüft hat (UV-Bit). */
+async function askFaceId() {
+  if (authCtl) authCtl.abort();
+  const ctl = authCtl = new AbortController(), challenge = rand(32);
+  try {
+    const c = await navigator.credentials.get({signal: ctl.signal, publicKey: {challenge, userVerification:'required', timeout:60000,
+      allowCredentials:[{type:'public-key', id:unb64(lockCfg.id), transports:['internal']}]}});
+    const sent = JSON.parse(new TextDecoder().decode(c.response.clientDataJSON)).challenge.replace(/-/g, '+').replace(/_/g, '/');
+    return sent === b64(challenge).replace(/=+$/, '') && (new Uint8Array(c.response.authenticatorData)[32] & 4) !== 0;
+  } finally { if (authCtl === ctl) authCtl = null; }
+}
+function lockNow() {
+  document.querySelectorAll('dialog[open]').forEach(d => d.close());
+  root.dataset.locked = 'locked'; showErr('lockErr');
+  $('codeForm').hidden = true; $('codeIn').value = ''; $('useCode').setAttribute('aria-expanded', 'false');
+}
+function unlock() { delete root.dataset.locked; render(); }
+async function tryUnlock(auto) {
+  showErr('lockErr');
+  try { if (await askFaceId()) return unlock(); throw new Error('Nicht bestätigt'); }
+  catch (e) {
+    if (auto || e.name === 'AbortError') return;   // automatischer Versuch: still bleiben, der Knopf ist da
+    showErr('lockErr', 'Entsperren hat nicht geklappt. Versuche es noch einmal oder nutze deinen Wiederherstellungscode.');
+  }
+}
+function removeLock() { try { localStorage.removeItem(LOCK_KEY); } catch (_) {} lockCfg = null; renderLock(); }
+async function renderLock() {
+  const ok = lockCfg || await lockAvailable();
+  $('lockBtn').textContent = lockCfg ? 'Sperre ausschalten' : 'Sperre einschalten';
+  $('lockBtn').hidden = !ok;
+  $('lockInfo').textContent = lockCfg ? 'Eingeschaltet. Die App sperrt sich beim Start und nach einer Minute im Hintergrund.'
+    : ok ? 'Öffne die App nur mit Face ID, Touch ID oder Gerätecode. Die Sperre verdeckt die Anzeige, sie verschlüsselt die Daten nicht.'
+    : 'Auf diesem Gerät nicht verfügbar. Dafür müssen Face ID und der iCloud-Schlüsselbund eingeschaltet sein.';
+}
+/* Legt den Passkey an und zeigt den Code. Aktiv wird die Sperre erst mit codeDone. */
+async function setupLock() {
+  try {
+    const c = await navigator.credentials.create({publicKey: {challenge:rand(32), rp:{name:'Finanzen'},
+      user:{id:rand(16), name:'Finanzen-Sperre', displayName:'Finanzen-Sperre'},
+      pubKeyCredParams:[{type:'public-key', alg:-7}, {type:'public-key', alg:-257}],
+      authenticatorSelection:{authenticatorAttachment:'platform', residentKey:'preferred', userVerification:'required'}, timeout:60000}});
+    const code = makeCode(), salt = b64(rand(16));
+    pendingLock = {id:b64(c.rawId), salt, hash:await hashCode(code, salt)};
+    $('codeOut').textContent = code; document.querySelectorAll('dialog[open]').forEach(d => d.close()); $('codeDlg').showModal();
+    return true;
+  } catch (e) { return false; }
+}
+/* Fragt einmal pro Installation, nur in der App auf dem Home-Bildschirm (Safari speichert getrennt) */
+const ASKED_KEY = 'finanzmanager.lockAsked';
+async function askLockOnce() {
+  const installed = isInstalled();
+  try { if (!installed || lockCfg || localStorage.getItem(ASKED_KEY)) return; } catch (_) { return; }
+  if (await lockAvailable() && !document.querySelector('dialog[open]')) { showErr('askErr'); $('askLock').showModal(); }
+}
+const markAsked = () => { try { localStorage.setItem(ASKED_KEY, '1'); } catch (_) {} };
+$('askLock').addEventListener('close', markAsked);
+$('askNo').onclick = () => { markAsked(); $('askLock').close(); };   // sofort merken, close kommt verzögert
+$('askYes').onclick = async () => { if (!await setupLock()) showErr('askErr', 'Das hat nicht geklappt. Versuche es noch einmal oder wähle „Nicht aktivieren“.'); };
+$('lockBtn').onclick = async () => {
+  if (lockCfg) {
+    try { if (!await askFaceId()) throw new Error('Nicht bestätigt'); removeLock(); toast('Sperre ausgeschaltet'); }
+    catch (e) { toast('Nicht bestätigt. Die Sperre bleibt an.'); }
+    return;
+  }
+  if (!await setupLock()) toast('Passkey wurde nicht erstellt. Die Sperre bleibt aus.');
+};
+$('codeDlg').addEventListener('close', () => { pendingLock = null; $('codeOut').textContent = ''; });
+$('codeDone').onclick = () => {        // erst jetzt wird die Sperre aktiv
+  if (!pendingLock) return;
+  try { localStorage.setItem(LOCK_KEY, JSON.stringify(pendingLock)); } catch (e) { toast('Speichern nicht möglich. Die Sperre bleibt aus.'); return; }
+  lockCfg = pendingLock; $('codeDlg').close(); renderLock(); toast('Sperre eingeschaltet');
+};
+$('unlockBtn').onclick = () => tryUnlock(false);
+$('useCode').onclick = () => { const f = $('codeForm'); f.hidden = !f.hidden; $('useCode').setAttribute('aria-expanded', !f.hidden); if (!f.hidden) $('codeIn').focus(); };
+$('codeForm').addEventListener('submit', async ev => {
+  ev.preventDefault();
+  if (await hashCode($('codeIn').value, lockCfg.salt) !== lockCfg.hash) { showErr('lockErr', 'Der Code stimmt nicht.'); return; }
+  if (authCtl) authCtl.abort();
+  $('codeIn').value = ''; removeLock(); unlock(); toast('Entsperrt. Die Sperre ist jetzt aus.');
+});
+/* Verdeckt die App im App-Umschalter und sperrt nach Ablauf der Zeit */
+function lockOnVisibility() {
+  if (!lockCfg) return;
+  if (document.hidden) { if (!root.dataset.locked) { hiddenAt = Date.now(); root.dataset.locked = 'cover'; } return; }
+  if (root.dataset.locked !== 'cover') return;
+  if (Date.now() - hiddenAt < LOCK_AFTER_MS) delete root.dataset.locked;
+  else { lockNow(); tryUnlock(true); }
+}
+
+/* ═══════════ GOLDPREIS ═══════════ */
+let gold = null, goldBusy = false, goldFailed = false;
+try { const g = JSON.parse(localStorage.getItem(GOLD_KEY)); if (g && g.oz > 0 && Number.isFinite(g.oz) && g.fetched > 0) gold = g; } catch (_) {}
+
+async function getGold(src) {
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 9000);
+  try {
+    const r = await fetch(src.url, {headers: src.headers || {}, signal: ctl.signal, cache:'no-store'});
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const {oz, at} = src.read(await r.json());
+    if (typeof oz !== 'number' || !Number.isFinite(oz) || oz <= 0) throw new Error('Kein Preis');
+    return {oz, at: at && !isNaN(Date.parse(at)) ? at : new Date().toISOString(), name:src.name, link:src.link, fetched:Date.now()};
+  } finally { clearTimeout(timer); }
+}
+async function refreshGold(force) {
+  if (goldBusy || (!force && gold && !goldFailed && Date.now() - gold.fetched < GOLD_REFRESH_MIN * 60000)) return;
+  goldBusy = true; renderGold();
+  let ok = false;
+  for (const src of GOLD_SOURCES) {
+    try { gold = await getGold(src); ok = true; break; } catch (e) { console.warn('Goldpreis:', src.name, e.message); }
+  }
+  goldBusy = false; goldFailed = !ok;
+  if (ok) try { localStorage.setItem(GOLD_KEY, JSON.stringify(gold)); } catch (_) {}
+  renderGold(); renderAcc();
+  if ($('itemDlg').open) previewItem();
+}
+function renderGold() {
+  const g = gold || GOLD_FALLBACK, example = !gold;
+  const when = new Date(g.at).toLocaleString('de-DE', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit', ...(example ? {year:'numeric'} : {})});
+  const loading = example && goldBusy;
+  $('gold').innerHTML = `<div class="row" style="align-items:center"><h2 class="key" style="--c:var(--gold)">Goldpreis</h2>
+      <button class="linkbtn" type="button" id="goldBtn" ${goldBusy ? 'disabled' : ''}>${goldBusy ? 'Lädt …' : 'Aktualisieren'}</button></div>
+    <div class="pair num"><div><b>${loading ? '–' : eurFmt.format(g.oz / OZ_GRAMS)}</b><span class="muted small">pro Gramm</span></div>
+      <div><b>${loading ? '–' : eurFmt.format(g.oz)}</b><span class="muted small">pro Feinunze</span></div></div>` +
+    (loading ? '<p class="muted small">Aktueller Preis wird geladen.</p>'
+      : example ? `<div class="notice"><strong>Beispielwert, kein Live-Preis.</strong> Stand ${esc(when)} Uhr. Prüfe deine Internetverbindung oder <button type="button" data-open="goldHelp" style="padding:0;color:var(--accent);text-decoration:underline">binde eine eigene API an</button>.</div>`
+      : `<p class="muted small">Stand ${esc(when)} Uhr, Quelle: <a href="${esc(/^https:/.test(g.link) ? g.link : '#')}" target="_blank" rel="noopener">${esc(g.name)}</a></p>` +
+        (goldFailed ? '<div class="notice">Aktualisieren hat nicht geklappt. Du siehst den zuletzt geladenen Preis.</div>' : ''));
+}
+
+/* ═══════════ START ═══════════ */
+$('tabs').innerHTML = Object.entries(TITLES).map(([k, n]) => `<button type="button" data-go="${k}">${svg(ICON[k], 25)}${n}</button>`).join('');
+$('setBtn').innerHTML = svg(ICON.sliders); $('fbOpen').innerHTML = svg(ICON.feedback); $('prevM').innerHTML = svg(ICON.left); $('nextM').innerHTML = svg(ICON.right);
+$('themeBtn').innerHTML = svg(ICON.palette); $('themeBtn').onclick = () => $('themeDlg').showModal();
+$('setBtn').onclick = openSettings;
+$('prevM').onclick = () => { logMonth = shiftMonth(logMonth, -1); renderLog(); };
+$('nextM').onclick = () => { logMonth = shiftMonth(logMonth, 1); renderLog(); };
+$('prevY').innerHTML = svg(ICON.left); $('nextY').innerHTML = svg(ICON.right);
+for (const [id, n] of [['prevY', -1], ['nextY', 1]]) $(id).onclick = () => { homeYear += n; pieSel = null; renderHome(); };
+$('goldHelpBtn').onclick = () => { $('settings').close(); $('goldHelp').showModal(); };
+
+/* Stück oder Zeile antippen zeigt den Anteil in der Mitte, nochmal antippen zeigt wieder alles */
+function pickPie(k) {
+  const i = [...document.querySelectorAll('.legend button')].indexOf(document.activeElement);
+  pieSel = pieSel === k ? null : k; renderPie(periodTotals());
+  if (i >= 0) document.querySelectorAll('.legend button')[i].focus({preventScroll:true});
+}
+document.addEventListener('click', ev => {
+  const b = ev.target.closest('button');
+  if (!b && ev.target.dataset.pie) return pickPie(ev.target.dataset.pie);
+  if (!b) { if (ev.target.tagName === 'DIALOG' && ev.target.open) ev.target.close(); return; }   // Tippen neben das Blatt
+  const d = b.dataset;
+  if (d.go) {
+    const sheet = b.closest('dialog'); if (sheet) sheet.close();
+    listBack = null; if (d.month) logMonth = d.month;
+    go(d.go); if (d.as) { type = d.as; renderForm(); } }
+  else if (d.type) { type = d.type; renderForm(); }
+  else if (d.cat) { picked[type] = d.cat; renderForm(); document.querySelector(`[data-cat=${d.cat}]`).focus(); }
+  else if (d.sub) { picked.expense = d.sub; renderForm(); document.querySelector(`[data-sub=${d.sub}]`).focus(); }
+  else if (d.newsub) openCat(null, d.newsub);
+  else if (d.icon) { catIcon = d.icon; renderIcons(); document.querySelector(`[data-icon=${d.icon}]`).focus(); }
+  else if (d.pie) pickPie(d.pie);
+  else if (d.newacc) openAcc(null, d.newacc);
+  else if (d.acc) openAcc(d.acc);
+  else if (d.appicon) { appIcon = d.appicon; try { localStorage.setItem(ICON_KEY, appIcon); } catch (_) {} setIcon(); }
+  else if (d.box) {
+    commit({accounts: editAcc(d.box, a => ({...a, closed:!a.closed}))});
+    document.querySelector(`[data-box="${d.box}"]`).focus({preventScroll:true});
+  }
+  else if (d.item) openItem(d.item);
+  else if (d.itemkind) { itemGold = d.itemkind === 'gold'; previewItem(); }
+  else if (d.edit) {
+    const sheet = b.closest('dialog'); if (sheet) sheet.close();
+    listBack = sheet ? listKind : null; startEdit(d.edit);
+  }
+  else if (d.list) openList(d.list);
+  else if (d.span) { span = d.span; homeYear = +today().slice(0, 4); pieSel = null; renderHome(); }
+  else if (d.endrep) commitUndo(endRepeat(d.endrep), 'Wiederholung beendet');
+  else if (d.t) { if (commit({theme: d.t})) $('themeDlg').close(); }
+  else if (d.open) d.open === 'settings' ? openSettings() : $(d.open).showModal();
+  else if ('close' in d) b.closest('dialog').close();
+  else if (b.id === 'goldBtn') refreshGold(true);
+});
+
+/* Fällige Wiederholungen nachtragen, zum Beispiel nach einem Monatswechsel */
+function catchUp() { if (fillRepeats(state) !== state) commit({}); }
+
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change', renderTheme);
+addEventListener('storage', e => { if (e.key === KEY) { state = load(); render(); } });
+document.addEventListener('visibilitychange', () => {
+  lockOnVisibility();
+  if (document.hidden) return;
+  if (today() !== shownDay) {        // App lag über Mitternacht im Hintergrund
+    if ($('date').value === shownDay && !editId) $('date').value = today();
+    shownDay = today(); logMonth = shownDay.slice(0, 7);
+  }
+  catchUp(); render(); refreshGold();
+});
+addEventListener('online', () => refreshGold(goldFailed));
+
+$('lockIcon').innerHTML = svg('<rect x="5" y="11" width="14" height="10" rx="2.5"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>', 64);
+if (!lockCfg) delete root.dataset.locked;          // keine oder unlesbare Sperre
+else tryUnlock(true);
+$('askIcon').innerHTML = $('lockIcon').innerHTML.replace(/"64"/g, '"56"');
+renderLock(); askLockOnce();
+$('repeat').innerHTML = Object.entries({none:'Nie', ...RHYTHMS}).map(([k, n]) => `<option value="${k}">${n}</option>`).join('');
+resetForm(); catchUp(); render(); renderGold(); refreshGold();
+if (loadProblem) toast('Gespeicherte Daten waren nicht lesbar. Importiere dein letztes Backup.');
+if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+</script>
+</body>
+</html>
