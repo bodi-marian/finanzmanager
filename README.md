@@ -43,7 +43,7 @@ Unten in der App gibt es fünf Reiter: Übersicht, Verträge, Eintragen, Umsätz
 
 <p align="center">
   <a href="https://bodi-marian.github.io/finanzmanager/anleitung/"><img src="docs/installation.jpg" width="240" alt="Installationsvideo abspielen"></a><br>
-  <a href="https://bodi-marian.github.io/finanzmanager/anleitung/"><strong>Zuerst das Video ansehen</strong></a> (92 Sekunden, ohne Ton), darunter geht es zur App
+  <a href="https://bodi-marian.github.io/finanzmanager/anleitung/"><strong>Zuerst das Video ansehen</strong></a> (100 Sekunden, ohne Ton), darunter geht es zur App
 </p>
 
 Oder Schritt für Schritt:
