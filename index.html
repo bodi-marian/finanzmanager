@@ -112,6 +112,7 @@ h1{font-size:clamp(25px,8vw,32px);white-space:nowrap;line-height:1.15;letter-spa
 .cats{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
 .cats button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;min-height:72px;border-radius:14px;background:var(--fill);font-size:13px;padding:6px 1px}
 .cats .nm{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.cats .tight{font-size:11px;line-height:18px}
 .cats [aria-checked=true]{background:var(--accent);color:var(--on-accent);font-weight:600}
 .cats.three{grid-template-columns:repeat(3,1fr)}
 .field{display:flex;align-items:center;gap:14px;min-height:50px;border-top:1px solid var(--line)}
@@ -177,6 +178,25 @@ nav [aria-current]{color:var(--accent)}
 .appicons button{padding:6px 2px;border-radius:16px;border:2px solid transparent;font-size:12px;line-height:1.25}
 .appicons img{display:block;width:100%;max-width:64px;aspect-ratio:1;margin:0 auto 6px;border-radius:22.4%}
 .appicons [aria-pressed=true]{border-color:var(--accent);font-weight:600}
+/* Verträge */
+.alert{border:1.5px solid var(--gold)}
+.alert .row{align-items:center;padding-top:10px}
+.alert .row>button:first-child{flex:1;min-width:0;min-height:44px;padding:0;text-align:left}
+.cost{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.cost b{display:block;font-size:clamp(21px,6.4vw,26px);letter-spacing:-.025em;white-space:nowrap}
+/* Vergleich mit Vormonaten */
+.bars{display:flex;align-items:flex-start;gap:4px;margin:14px 0 4px}
+.bars button{flex:1 1 0;min-width:0;max-width:84px;padding:0;font-size:12px;color:var(--ink2);text-align:center}
+.bars .col{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:132px;color:var(--ink);border-bottom:1px solid var(--line)}
+.bars i{display:block;width:62%;max-width:34px;min-height:2px;margin-top:4px;border-radius:4px 4px 0 0;background:var(--spent);opacity:.42}
+.bars [aria-pressed=true] i{opacity:1}.bars [aria-pressed=true]{color:var(--ink);font-weight:600}
+.bars .open i{-webkit-mask:repeating-linear-gradient(45deg,#000 0 4px,rgba(0,0,0,.45) 4px 7px);mask:repeating-linear-gradient(45deg,#000 0 4px,rgba(0,0,0,.45) 4px 7px)}
+.bars small{display:block;font-size:11px;font-weight:400;white-space:nowrap}
+.diff{display:flex;align-items:center;gap:10px;min-height:52px;border-top:1px solid var(--line)}
+.diff svg{flex:none;color:var(--ink2)}
+.diff .tx{flex:1;min-width:0;overflow-wrap:anywhere}
+.diff .tx span{display:block}
+.diff b{font-weight:600;white-space:nowrap;text-align:right}
 /* Tortendiagramm */
 .pie{position:relative;width:min(220px,70%);margin:14px auto 10px}
 .pie circle{fill:none;stroke-width:30;pointer-events:stroke;cursor:pointer;transition:opacity .2s}
@@ -253,9 +273,12 @@ code{font:14px ui-monospace,Menlo,monospace;background:var(--fill);padding:1px 5
         <strong id="yearName" aria-live="polite"></strong>
         <button class="iconbtn" id="nextY" type="button" aria-label="Nächstes Jahr"></button>
       </div>
+      <div class="card alert" id="alerts" hidden></div>
       <div class="card" id="hero"></div>
       <div class="card stats" id="stats"></div>
+      <div class="card" id="deals"></div>
       <div class="card" id="pie" hidden></div>
+      <div class="card" id="compare" hidden></div>
       <div class="card" id="months" hidden></div>
       <div class="card" id="goal"></div>
       <div class="card" id="gold" aria-live="polite"></div>
@@ -287,6 +310,7 @@ code{font:14px ui-monospace,Menlo,monospace;background:var(--fill);padding:1px 5
           <div class="field"><label for="note">Notiz</label><input id="note" maxlength="120" autocomplete="off" placeholder="Optional"></div>
         </div>
         <button class="primary" id="saveBtn">Ausgabe speichern</button>
+        <button type="button" class="second" id="dealOfEntry" hidden></button>
         <div id="editBtns" hidden>
           <button type="button" class="second" id="cancelEdit">Abbrechen</button>
           <button type="button" class="second danger" id="delBtn">Eintrag löschen</button>
@@ -377,6 +401,38 @@ code{font:14px ui-monospace,Menlo,monospace;background:var(--fill);padding:1px 5
   <div class="card"><p class="code" id="codeOut"></p>
     <p class="small muted">Notiere den Code außerhalb dieser App. Du brauchst ihn, wenn Face ID nicht funktioniert oder der Passkey gelöscht ist. Er wird nur jetzt angezeigt.</p></div>
   <button class="primary" type="button" id="codeDone">Code notiert, Sperre einschalten</button>
+</dialog>
+
+<!-- VERTRÄGE -->
+<dialog id="dealsDlg" aria-labelledby="dealsTitle">
+  <div class="sheethead"><h2 id="dealsTitle">Verträge</h2><button class="linkbtn" style="margin:0" type="button" data-close>Schließen</button></div>
+  <div id="dealsBody"></div>
+</dialog>
+<dialog id="dealDlg" aria-labelledby="dealTitle">
+  <div class="sheethead"><h2 id="dealTitle"></h2><button class="linkbtn" style="margin:0" type="button" data-close>Abbrechen</button></div>
+  <form id="dealForm" novalidate>
+    <div class="card list">
+      <div class="field" id="dealKindField"><label for="dealKind">Art</label><select id="dealKind"></select></div>
+      <div class="field"><label for="dealName">Bezeichnung</label><input id="dealName" maxlength="40" autocomplete="off" placeholder="z. B. Hausrat"></div>
+      <div class="field"><label for="dealAmount">Betrag (€)</label><input id="dealAmount" inputmode="decimal" autocomplete="off" placeholder="0,00" maxlength="13"></div>
+      <div class="field"><label for="dealEvery">Zahlung</label><select id="dealEvery"></select></div>
+      <div class="field"><label for="dealNext">Nächste Abbuchung</label><input id="dealNext" type="date"></div>
+      <div class="field"><label for="dealCat">Kategorie</label><select id="dealCat"></select></div>
+    </div>
+    <p class="grouphead">Freiwillige Angaben</p>
+    <div class="card list">
+      <div class="field"><label for="dealVendor">Anbieter</label><input id="dealVendor" maxlength="40" autocomplete="off" placeholder="Optional"></div>
+      <div class="field"><label for="dealEnd">Laufzeit bis</label><input id="dealEnd" type="date"></div>
+      <div class="field" id="dealAfterField"><label for="dealAfter">Danach</label><select id="dealAfter"></select></div>
+      <div class="field" id="dealNoticeField"><label for="dealNotice">Kündigungsfrist</label><select id="dealNotice"></select></div>
+      <div class="field"><label for="dealNote">Notiz</label><input id="dealNote" maxlength="120" autocomplete="off" placeholder="Optional"></div>
+    </div>
+    <p class="small" id="dealInfo" style="margin:-4px 4px 0" aria-live="polite"></p>
+    <p class="err" id="dealErr" role="alert" hidden></p>
+    <button class="primary">Speichern</button>
+    <button class="second" type="button" id="dealQuit">Als gekündigt markieren</button>
+    <button class="second danger" type="button" id="dealEnd2">Vertrag entfernen</button>
+  </form>
 </dialog>
 
 <!-- EINE ODER ALLE -->
@@ -566,6 +622,7 @@ const inputAmount = c => (c / 100).toLocaleString('de-DE', {minimumFractionDigit
 
 const svg = (p, s = 24) => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${p}</svg>`;
 const ICON = {
+  deal:'<path d="M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z"/><path d="M14 2v5a1 1 0 0 0 1 1h5"/><path d="M10 9H8"/><path d="M16 13H8"/><path d="M16 17H8"/>',
   home:'<path d="M4 20V11M10 20V4M16 20v-7M21 20H3"/>',
   add:'<circle cx="12" cy="12" r="9"/><path d="M12 8v8M8 12h8"/>',
   log:'<path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/>',
@@ -616,6 +673,9 @@ const ICONS = {
   'hand-coins':['Geld erhalten', '<path d="M11 15h2a2 2 0 1 0 0-4h-3c-.6 0-1.1.2-1.4.6L3 17"/><path d="m7 21 1.6-1.4c.3-.4.8-.6 1.4-.6h4c1.1 0 2.1-.4 2.8-1.2l4.6-4.4a2 2 0 0 0-2.75-2.91l-4.2 3.9"/><path d="m2 16 6 6"/><circle cx="16" cy="9" r="2.9"/><circle cx="6" cy="5" r="3"/>'],
   'coins':['Münzen', '<path d="M13.744 17.736a6 6 0 1 1-7.48-7.48"/><path d="M15 6h1v4"/><path d="m6.134 14.768.866-.5 2 3.464"/><circle cx="16" cy="8" r="6"/>'],
   'trending-up':['Wertpapiere', '<path d="M16 7h6v6"/><path d="m22 7-8.5 8.5-5-5L2 17"/>'],
+  'umbrella':['Schirm', '<path d="M12 13v7a2 2 0 0 0 4 0"/><path d="M12 2v2"/><path d="M20.992 13a1 1 0 0 0 .97-1.274 10.284 10.284 0 0 0-19.923 0A1 1 0 0 0 3 13z"/>'],
+  'scale':['Waage', '<path d="M12 3v18"/><path d="m19 8 3 8a5 5 0 0 1-6 0zV7"/><path d="M3 7h1a17 17 0 0 0 8-2 17 17 0 0 0 8 2h1"/><path d="m5 8 3 8a5 5 0 0 1-6 0zV7"/><path d="M7 21h10"/>'],
+  'tv':['Fernseher', '<path d="m17 2-5 5-5-5"/><rect width="20" height="15" x="2" y="7" rx="2"/>'],
   'clover':['Kleeblatt', '<path d="M16.17 7.83 2 22"/><path d="M4.02 12a2.827 2.827 0 1 1 3.81-4.17A2.827 2.827 0 1 1 12 4.02a2.827 2.827 0 1 1 4.17 3.81A2.827 2.827 0 1 1 19.98 12a2.827 2.827 0 1 1-3.81 4.17A2.827 2.827 0 1 1 12 19.98a2.827 2.827 0 1 1-4.17-3.81A1 1 0 1 1 4 12"/><path d="m7.83 7.83 8.34 8.34"/>'],
   'ticket':['Los', '<path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"/><path d="M13 5v2"/><path d="M13 17v2"/><path d="M13 11v2"/>'],
   'dices':['Würfel', '<rect width="12" height="12" x="2" y="10" rx="2" ry="2"/><path d="m17.92 14 3.5-3.5a2.24 2.24 0 0 0 0-3l-5-4.92a2.24 2.24 0 0 0-3 0L10 6"/><path d="M6 18h.01"/><path d="M10 14h.01"/><path d="M15 6h.01"/><path d="M18 9h.01"/>'],
@@ -634,6 +694,7 @@ const CATS = {
   sport:   ['Sport',     ICONS.dumbbell[1]],
   kleidung:['Kleidung',  ICONS.shirt[1]],
   abos:    ['Abos',      '<path d="M20 11a8 8 0 0 0-14-4L4 9M4 4v5h5M4 13a8 8 0 0 0 14 4l2-2M20 20v-5h-5"/>'],
+  versicherung:['Versicherung', ICONS.umbrella[1]],
   gluecksspiel:['Glücksspiel', ICONS.dices[1]],
   sonst:   ['Sonstiges', '<path d="M5 12h.01M12 12h.01M19 12h.01" stroke-width="3"/>'],
   /* Unterkategorien: viertes Feld = Hauptgruppe */
@@ -646,6 +707,13 @@ const CATS = {
   kfzsteuer: ['Kfz-Steuer',       ICONS.receipt[1], false, 'mobil'],
   reparatur: ['Reparaturen',  ICONS.wrench[1],       false, 'mobil'],
   bahn:      ['Bus und Bahn', ICONS.bus[1],          false, 'mobil'],
+  hausrat:      ['Hausrat',           ICONS.sofa[1],       false, 'versicherung'],
+  haftpflicht:  ['Haftpflicht',       ICONS.shield[1],     false, 'versicherung'],
+  rechtsschutz: ['Rechtsschutz',      ICONS.scale[1],      false, 'versicherung'],
+  reiseschutz:  ['Reiserücktritt',    ICONS.plane[1],      false, 'versicherung'],
+  handy:        ['Handy',             ICONS.smartphone[1], false, 'abos'],
+  streaming:    ['Streaming',         ICONS.tv[1],         false, 'abos'],
+  fitness:      ['Fitnessstudio',     ICONS.dumbbell[1],   false, 'sport'],
   lotto:        ['Lotto',       ICONS.clover[1], false, 'gluecksspiel'],
   rubbellose:   ['Rubbellose',  ICONS.ticket[1], false, 'gluecksspiel'],
   sportwetten:  ['Sportwetten', ICONS.trophy[1], false, 'gluecksspiel'],
@@ -701,12 +769,12 @@ const pieceOz = g => PIECES[g.kind][1][g.size] * g.count * (g.kind === 'barren' 
 /* ═══════════ WIEDERHOLUNGEN ═══════════
    Eine Wiederholung legt echte Einträge an, jeweils bis zum Ende des laufenden Monats.
    "done" ist der letzte angelegte Termin, damit gelöschte Einträge nicht zurückkommen. */
-const RHYTHMS = {week:'Wöchentlich', month:'Monatlich', quarter:'Vierteljährlich', year:'Jährlich'};
+const RHYTHMS = {week:'Wöchentlich', month:'Monatlich', quarter:'Vierteljährlich', half:'Halbjährlich', year:'Jährlich'};
 /* n-ter Termin ab Start; der 31. wird in kürzeren Monaten zum letzten Tag */
 function occurrence(start, every, n) {
   const d = toDate(start);
   if (every === 'week') { d.setDate(d.getDate() + 7 * n); return isoDay(d); }
-  const m = d.getMonth() + n * {month:1, quarter:3, year:12}[every], last = new Date(d.getFullYear(), m + 1, 0).getDate();
+  const m = d.getMonth() + n * {month:1, quarter:3, half:6, year:12}[every], last = new Date(d.getFullYear(), m + 1, 0).getDate();
   return isoDay(new Date(d.getFullYear(), m, Math.min(d.getDate(), last)));
 }
 /* Ergänzt fällige Einträge. Gibt denselben Stand zurück, wenn nichts fehlt. */
@@ -716,8 +784,10 @@ function fillRepeats(st) {
   const repeats = st.repeats.map(q => {
     if (q.ended) return q;
     let done = q.done;
-    for (let n = 1, day; (day = occurrence(q.start, q.every, n)) <= until; n++) {
+    /* n = 0 betrifft nur Verträge: Dort liegt "done" vor der ersten Abbuchung */
+    for (let n = 0, day; (day = occurrence(q.start, q.every, n)) <= until; n++) {
       if (day <= done) continue;
+      if (stopsBefore(q, day)) break;
       const id = q.id + 'x' + day.replace(/-/g, '');
       if (!have.has(id)) added.push({id, rid:q.id, type:q.type, amount:q.amount, date:day, note:q.note, cat:q.cat, ...(q.acc ? {acc:q.acc} : {})});
       done = day;
@@ -727,12 +797,46 @@ function fillRepeats(st) {
   return repeats.some((q, i) => q !== st.repeats[i]) ? {...st, entries:[...st.entries, ...added], repeats} : st;
 }
 const nextDate = q => { for (let n = 1, d; ; n++) if ((d = occurrence(q.start, q.every, n)) > q.done || d > today()) return d; };
+const dealOf = e => { const q = e && e.rid && state.repeats.find(x => x.id === e.rid); return q && q.contract || null; };
 const activeRepeat = e => e && e.rid && state.repeats.find(q => q.id === e.rid && !q.ended);
 /* Beendet eine Wiederholung: vergangene Einträge bleiben, künftige verschwinden */
 function endRepeat(rid, keepId) {
   return {repeats: state.repeats.map(q => q.id === rid ? {...q, ended:true} : q),
     entries: state.entries.filter(e => e.rid !== rid || e.id === keepId || e.date <= today())};
 }
+
+/* ═══════════ VERTRÄGE ═══════════
+   Ein Vertrag ist eine Wiederholung mit Zusatzangaben in "contract":
+   {name, vendor, end: Laufzeitende, after: was danach gilt, notice: Kündigungsfrist, seen: ausgeblendete Frist}.
+   Dadurch gibt es jede Abbuchung nur einmal. */
+const NOTICES = {w2:['2 Wochen', 'week', 2], m1:['1 Monat', 'month', 1], w6:['6 Wochen', 'week', 6], m2:['2 Monate', 'month', 2], m3:['3 Monate', 'month', 3], m6:['6 Monate', 'month', 6]};
+const AFTER = {year:'Verlängert sich um 1 Jahr', month:'Monatlich kündbar', stop:'Endet, keine Abbuchung mehr'};
+const PER_YEAR = {week:52, month:12, quarter:4, half:2, year:1}, WARN_DAYS = 30;
+/* Vorschläge: [Name, Kategorie, Zahlung] */
+const DEAL_KINDS = {
+  Versicherungen: [['Hausrat', 'hausrat', 'year'], ['Privathaftpflicht', 'haftpflicht', 'year'], ['Rechtsschutz', 'rechtsschutz', 'year'], ['Reiserücktritt', 'reiseschutz', 'year'], ['Kfz-Versicherung', 'kfzvers', 'year']],
+  'Wohnen und Alltag': [['Miete', 'miete', 'month'], ['Strom', 'strom', 'month'], ['Internet', 'internet', 'month'], ['Rundfunkbeitrag', 'wohnen', 'quarter'], ['Handy', 'handy', 'month'], ['Streaming', 'streaming', 'month'], ['Fitnessstudio', 'fitness', 'month']]
+};
+const stopsBefore = (q, day) => !!q.contract && q.contract.after === 'stop' && !!q.contract.end && day > q.contract.end;
+const shortDay = d => d.split('-').reverse().join('.');
+/* Nächste Abbuchung ab heute; null = es kommt keine mehr */
+function nextDue(q) {
+  for (let n = 0, d; ; n++) if ((d = occurrence(q.start, q.every, n)) >= today()) return stopsBefore(q, d) ? null : d;
+}
+const activeDeals = () => state.repeats.filter(q => q.contract && !q.ended && !stopsBefore(q, today()));
+const yearCost = q => q.amount * PER_YEAR[q.every];
+/* Nächster Kündigungstermin: {by: spätestens kündigen, end: Ende der Laufzeit}, sonst null */
+function cancelBy(c) {
+  if (!c.end || !c.notice || c.after === 'stop') return null;
+  const [, unit, count] = NOTICES[c.notice];
+  for (let n = 0; n < 200; n++) {
+    const end = occurrence(c.end, 'year', n), by = occurrence(end, unit, -count);
+    if (by >= today()) return {by, end};
+    if (c.after === 'month') return null;
+  }
+  return null;
+}
+const urgent = () => activeDeals().map(q => ({q, ...cancelBy(q.contract)})).filter(x => x.by && x.q.contract.seen !== x.by && dayDiff(today(), x.by) <= WARN_DAYS).sort((a, b) => a.by < b.by ? -1 : 1);
 
 /* ═══════════ SPEICHER (localStorage) ═══════════ */
 const KEY = 'finanzmanager.v1', GOLD_KEY = 'finanzmanager.gold';
@@ -788,7 +892,9 @@ function clean(raw) {
   for (const q of Array.isArray(raw.repeats) ? raw.repeats : []) {
     if (!q || !/^[a-z0-9]{1,30}$/.test(q.id) || !Object.hasOwn(RHYTHMS, q.every) || !['expense','income','saving'].includes(q.type) || !okAmt(q.amount)
       || !validDay(q.start) || q.start < '2000' || !validDay(q.done) || s.repeats.some(x => x.id === q.id)) continue;
-    s.repeats.push({id:q.id, every:q.every, start:q.start, done:q.done, ended:!!q.ended, type:q.type, amount:q.amount, ...labels(q, s, same)});
+    const c = q.type === 'expense' && q.contract && q.contract.name ? q.contract : null;
+    s.repeats.push({id:q.id, every:q.every, start:q.start, done:q.done, ended:!!q.ended, type:q.type, amount:q.amount, ...labels(q, s, same),
+      ...(c ? {contract:{name:text(c.name, 40), vendor:text(c.vendor, 40), end:validDay(c.end) && c.end >= '2000' ? c.end : '', after:Object.hasOwn(AFTER, c.after) ? c.after : 'year', notice:Object.hasOwn(NOTICES, c.notice) ? c.notice : '', seen:validDay(c.seen) ? c.seen : ''}} : {})});
   }
   for (const e of raw.entries) {
     if (!e || !okAmt(e.amount) || !validDay(e.date) || !['expense','income','saving'].includes(e.type)) continue;
@@ -946,7 +1052,7 @@ function renderHome() {
   const spentToday = sum(t.list.filter(e => e.date === day), 'expense');
   const row = (kind, label, v) => `<button class="row" type="button" data-list="${kind}"><span>${label}</span><b class="num">${eur(v)}</b>${svg(ICON.right, 16)}</button>`, im = year ? 'im Jahr' : 'im Monat';
   $('stats').innerHTML = row('income', 'Einnahmen ' + im, t.income) + (year ? '' : row('today', 'Ausgaben heute', spentToday)) + row('expense', 'Ausgaben ' + im, t.spent) + row('saving', 'Gespart ' + im, t.saved);
-  renderPie(t);
+  renderPie(t); renderCompare(); renderDealCards();
 
   const g = state.goal, all = sum(state.entries.filter(e => e.date <= day), 'saving');   // geplante Sparbeträge zählen noch nicht
   $('goal').hidden = !g.target;
@@ -991,6 +1097,78 @@ function renderPie(t) {
     }).join('')}</div>`;
 }
 
+/* ═══════════ VERGLEICH MIT VORMONATEN ═══════════
+   Der laufende Monat zählt nur bis heute und wird mit denselben Tagen des Vormonats verglichen. */
+let cmpMonth = null, cmpAll = false;
+const monthOnly = m => toDate(m).toLocaleDateString('de-DE', {month:'long'});
+const monthEnd = m => isoDay(new Date(+m.slice(0, 4), +m.slice(5), 0));
+function spentBy(month, until) {
+  const cats = catsOf('expense'), by = {}; let all = 0;
+  for (const e of state.entries) if (e.type === 'expense' && e.date.startsWith(month) && e.date <= until) {
+    const g = cats[e.cat][3] || e.cat; by[g] = (by[g] || 0) + e.amount; all += e.amount;
+  }
+  return {by, all};
+}
+function diffText(now, was) {
+  const d = now - was; if (!d) return '<span class="muted">gleich viel</span>';
+  const pct = was ? Math.round(Math.abs(d) / was * 100) : 0;
+  return `<span class="num ${d > 0 ? 'neg' : 'inc'}">${eur(Math.abs(d))} ${d > 0 ? 'mehr' : 'weniger'}${pct && pct < 1000 ? ` (${d > 0 ? '+' : '−'}${pct} %)` : ''}</span>`;
+}
+function renderCompare() {
+  const box = $('compare'), day = today(), now = day.slice(0, 7), dates = state.entries.filter(e => e.type === 'expense' && e.date <= day).map(e => e.date).sort();
+  box.hidden = span === 'year' || !state.entries.length;
+  if (box.hidden) return;
+  const first = dates.length ? dates[0].slice(0, 7) : now;
+  if (first >= now) {
+    box.innerHTML = `<h2>Vergleich mit Vormonaten</h2><p class="muted" style="margin-top:4px">Noch gibt es keinen Vormonat. Ab ${esc(monthOnly(shiftMonth(now, 1)))} siehst du hier, ob du mehr oder weniger ausgibst als im ${esc(monthOnly(now))}. Du kannst auch ältere Ausgaben mit ihrem Datum nachtragen.</p>`;
+    return;
+  }
+  const months = []; for (let n = -5; n <= 0; n++) { const m = shiftMonth(now, n); if (m >= first) months.push(m); }
+  if (!months.includes(cmpMonth)) cmpMonth = now;
+  const m = cmpMonth, prev = shiftMonth(m, -1), part = m === now && day !== monthEnd(m);
+  const prevEnd = monthEnd(prev), until = m === now ? day : monthEnd(m), prevUntil = part && prev + day.slice(7) < prevEnd ? prev + day.slice(7) : prevEnd;
+  const a = spentBy(m, until), b = spentBy(prev, prevUntil), sums = months.map(x => spentBy(x, x === now ? day : monthEnd(x)).all), max = Math.max(...sums, 1);
+  const bars = months.map((x, i) => `<button type="button" data-cmp="${x}" aria-pressed="${x === m}" class="${x === now && day !== monthEnd(now) ? 'open' : ''}" aria-label="${esc(monthLabel(x))}${x === now ? ' bis heute' : ''}: ${eur(sums[i])}"><span class="col"><span class="num">${Math.round(sums[i] / 100).toLocaleString('de-DE')} €</span><i style="height:${(sums[i] / max * 104).toFixed(1)}px"></i></span>${toDate(x).toLocaleDateString('de-DE', {month:'short'})}${x === now ? '<small>bis heute</small>' : ''}</button>`).join('');
+  const cats = catsOf('expense'), rows = [...new Set([...Object.keys(a.by), ...Object.keys(b.by)])].map(k => [k, a.by[k] || 0, b.by[k] || 0]).sort((x, y) => Math.abs(y[1] - y[2]) - Math.abs(x[1] - x[2]) || y[1] - x[1]);
+  const name = monthOnly(m), before = monthOnly(prev), to = part ? `1. bis ${+day.slice(8)}. ` : '', toPrev = part ? `1. bis ${+prevUntil.slice(8)}. ` : '';
+  let body;
+  if (m === first) body = `<p class="muted" style="margin-top:12px">Im ${esc(name)} liegen deine ersten Ausgaben. Davor gibt es nichts zu vergleichen.</p>`;
+  else {
+    const late = prev === first && +dates[0].slice(8) > 3 ? `<p class="notice">Deine erste Ausgabe ist vom ${+dates[0].slice(8)}. ${esc(before)}. Der Vergleich mit dem ${esc(before)} ist deshalb noch ungenau.</p>` : '';
+    body = `<div class="cost" style="margin-top:14px"><div><span class="muted small">${to}${esc(name)}</span><b class="num">${eur(a.all)}</b></div><div><span class="muted small">${toPrev}${esc(before)}</span><b class="num">${eur(b.all)}</b></div></div>
+      <p style="margin:6px 0 12px"><strong>${diffText(a.all, b.all)}</strong></p>${late}` +
+      (cmpAll ? rows : rows.slice(0, 4)).map(([k, x, y]) => `<div class="diff">${svg(cats[k][1], 20)}<span class="tx"><span>${esc(cats[k][0])}</span><span class="small">${diffText(x, y)}</span></span><b class="num">${eur(x)}<span class="muted small" style="display:block;font-weight:400">vorher ${eur(y)}</span></b></div>`).join('') +
+      (rows.length > 4 ? `<button class="linkbtn" style="margin:0 -4px -8px" type="button" data-cmpall="1" aria-expanded="${cmpAll}">${cmpAll ? 'Weniger anzeigen' : 'Alle Kategorien anzeigen'}</button>` : '');
+  }
+  box.innerHTML = `<h2>Vergleich mit Vormonaten</h2><p class="muted small">Ausgaben, tippe auf einen Monat.</p><div class="bars" role="group" aria-label="Monat wählen">${bars}</div>${body}`;
+}
+
+/* ═══════════ VERTRÄGE: ANZEIGE ═══════════ */
+function renderDealCards() {
+  const list = activeDeals(), warn = urgent();
+  $('alerts').hidden = !warn.length;
+  $('alerts').innerHTML = `<h2>${warn.length === 1 ? 'Kündigungsfrist endet bald' : 'Kündigungsfristen enden bald'}</h2>` + warn.map(({q, by}) => { const n = dayDiff(today(), by); return `<div class="row"><button type="button" data-deal="${q.id}"><strong>${esc(q.contract.name)}</strong><span class="muted small" style="display:block">Kündigen bis ${shortDay(by)}, ${n === 0 ? 'das ist heute' : n === 1 ? 'noch 1 Tag' : `noch ${n} Tage`}</span></button><button class="linkbtn" style="margin:0" type="button" data-hidedeal="${q.id}" aria-label="Hinweis zu ${esc(q.contract.name)} ausblenden">Ausblenden</button></div>`; }).join('');
+  const next = list.map(q => [nextDue(q), q]).filter(x => x[0]).sort((a, b) => a[0] < b[0] ? -1 : 1)[0];
+  $('deals').hidden = span === 'year';
+  $('deals').innerHTML = list.length
+    ? `<button class="entry" type="button" data-deals="1" style="padding:0;min-height:44px"><span class="ic">${svg(ICON.deal, 21)}</span><span class="tx"><span><strong>Verträge</strong></span><span class="muted small wraps">${next ? `Nächste: ${esc(next[1].contract.name)}, ${next[0] === today() ? 'heute' : shortDay(next[0])}` : list.length === 1 ? '1 Vertrag' : list.length + ' Verträge'}</span></span><b class="num" style="text-align:right">${eur(Math.round(list.reduce((n, q) => n + yearCost(q), 0) / 12))}<span class="muted small" style="display:block;font-weight:400">pro Monat</span></b>${svg(ICON.right, 16)}</button>`
+    : `<h2>Verträge</h2><p class="muted" style="margin-top:4px">Trage Versicherungen, Strom oder Handy einmal ein. Jede Abbuchung steht dann im fälligen Monat von selbst bei deinen Ausgaben.</p><button class="second" type="button" data-deal="">Vertrag hinzufügen</button>` +
+      (state.repeats.some(q => !q.ended && !q.contract && q.type === 'expense') ? '<button class="second" type="button" data-deals="1">Aus Wiederholungen übernehmen</button>' : '');
+}
+function renderDeals() {
+  const list = activeDeals().map(q => ({q, due:nextDue(q)})).sort((a, b) => (a.due || '9') < (b.due || '9') ? -1 : 1), cats = catsOf('expense'), year = list.reduce((n, x) => n + yearCost(x.q), 0);
+  const loose = state.repeats.filter(q => !q.ended && !q.contract && q.type === 'expense');
+  $('dealsBody').innerHTML = (list.length ? `<div class="card cost"><div><span class="muted small">Im Schnitt pro Monat</span><b class="num">${eur(Math.round(year / 12))}</b></div><div><span class="muted small">Pro Jahr</span><b class="num">${eur(year)}</b></div></div>
+    <p class="grouphead">Nächste Abbuchungen</p><div class="card list">${list.map(({q, due}) => {
+      const c = q.contract, by = cancelBy(c);
+      const sub = [due ? `${due === today() ? 'heute' : shortDay(due)}, ${RHYTHMS[q.every].toLowerCase()}` : 'keine Abbuchung mehr', c.vendor, c.after === 'stop' && c.end ? 'endet am ' + shortDay(c.end) : by ? 'kündigen bis ' + shortDay(by.by) : ''].filter(Boolean).join(' · ');
+      return `<button class="entry" type="button" data-deal="${q.id}"><span class="ic">${svg(cats[q.cat][1], 21)}</span><span class="tx"><span>${esc(c.name)}</span><span class="muted small wraps">${esc(sub)}</span></span><b class="num">${eur(q.amount)}</b></button>`;
+    }).join('')}</div>` : '<div class="card empty"><h2>Noch keine Verträge</h2><p class="muted">Lege einen neuen Vertrag an oder übernimm eine Wiederholung.</p></div>') +
+    `<button class="primary" type="button" data-deal="">Vertrag hinzufügen</button>` +
+    (loose.length ? `<p class="grouphead">Wiederholungen als Vertrag übernehmen</p><div class="card list">${loose.map(q => `<button class="entry" type="button" data-deal="${q.id}"><span class="ic">${svg(cats[q.cat][1], 21)}</span><span class="tx"><span>${esc(q.note || catName(q))}</span><span class="muted small">${RHYTHMS[q.every]}</span></span><b class="num">${eur(q.amount)}</b></button>`).join('')}</div>
+      <p class="muted small" style="margin:-4px 4px 0">Die Zahlung wird dabei nicht doppelt eingetragen.</p>` : '');
+}
+
 /* Einträge nach Tagen gruppiert, neueste zuerst */
 function entryGroups(list) {
   const day = today();
@@ -1003,9 +1181,9 @@ function entryGroups(list) {
     return `<div class="day"><span>${esc(label)}</span><span class="num">${spent ? eur(-spent) : ''}</span></div><div class="card list">` +
       days[d].slice().reverse().map(e => {
         const cats = catsOf(e.type), tone = {income:'inc', saving:'sv'}[e.type] || '', c = cats ? cats[e.cat] : ['Gespart', ICON.saving], acc = e.acc && state.accounts.find(a => a.id === e.acc);
-        const rep = activeRepeat(e), sub = [c[3] && cats[c[3]][0], acc && acc.name, rep && RHYTHMS[rep.every], e.note].filter(Boolean).join(' · ');
+        const rep = activeRepeat(e), deal = e.type === 'expense' && dealOf(e), sub = [deal ? deal.name !== c[0] && c[0] : c[3] && cats[c[3]][0], acc && acc.name, rep && RHYTHMS[rep.every], e.note].filter(Boolean).join(' · ');
         return `<button class="entry" type="button" data-edit="${e.id}"><span class="ic ${tone}">${svg(c[1], 21)}</span>
-          <span class="tx"><span>${esc(c[0])}</span>${sub ? `<span class="muted small">${esc(sub)}</span>` : ''}</span>
+          <span class="tx"><span>${esc(deal ? deal.name : c[0])}</span>${sub ? `<span class="muted small">${esc(sub)}</span>` : ''}</span>
           <b class="num ${tone}">${e.type === 'income' ? '+' + eur(e.amount) : e.type === 'saving' ? eur(e.amount) : eur(-e.amount)}</b></button>`;
       }).join('') + '</div>';
   }).join('');
@@ -1046,7 +1224,7 @@ function renderForm() {
   document.querySelectorAll('[data-type]').forEach(b => b.setAttribute('aria-pressed', b.dataset.type === type));
   $('catCard').hidden = !cats;
   $('cats').classList.toggle('three', type === 'income');
-  const tile = (attr, icon, name) => `<button type="button" ${attr}>${svg(icon)}<span class="nm">${esc(name)}</span></button>`;
+  const tile = (attr, icon, name) => `<button type="button" ${attr}>${svg(icon)}<span class="nm ${name.length >= 12 ? 'tight' : ''}">${esc(name)}</span></button>`;
   const top = cats && (cats[chosen][3] || chosen);
   $('cats').innerHTML = !cats ? '' : Object.entries(cats).filter(([k, c]) => !c[3] && (!c[2] || k === top))
     .map(([k, c]) => tile(`role="radio" aria-checked="${k === top}" data-cat="${k}"`, c[1], c[0])).join('');
@@ -1064,6 +1242,9 @@ function renderForm() {
   $('acc').value = konten.some(a => a.id === was) ? was : '';
   $('saveBtn').textContent = editId ? 'Änderungen speichern' : {expense:'Ausgabe speichern', income:'Einnahme speichern', saving:'Sparbetrag speichern'}[type];
   $('editBtns').hidden = !editId;
+  const e = state.entries.find(x => x.id === editId), deal = activeRepeat(e) && dealOf(e);      // Rhythmus und künftige Beträge ändert man am Vertrag
+  $('repField').hidden = !!deal; $('dealOfEntry').hidden = !deal;
+  if (deal) { $('dealOfEntry').textContent = `Vertrag „${deal.name}“ ändern`; $('dealOfEntry').dataset.deal = e.rid; }
 }
 function interestLine(a) {
   if (!a.rate) return '';
@@ -1118,10 +1299,11 @@ function renderTheme() {
 function render() {
   renderTheme(); renderHome(); renderLog(); renderForm(); renderAcc();
   if ($('listDlg').open) renderList();
+  if ($('dealsDlg').open) renderDeals();
   $('title').textContent = view === 'add' && editId ? 'Bearbeiten' : TITLES[view];
   for (const v in TITLES) $('v-' + v).hidden = v !== view;
   document.querySelectorAll('nav [data-go]').forEach(b => b.dataset.go === view ? b.setAttribute('aria-current', 'page') : b.removeAttribute('aria-current'));
-  const reps = state.repeats.filter(q => !q.ended);
+  const reps = state.repeats.filter(q => !q.ended && !q.contract);
   $('repBox').hidden = !reps.length;
   $('repList').innerHTML = reps.map(q => { const acc = state.accounts.find(a => a.id === q.acc), n = q.type === 'saving' ? 'Sparen' + (acc ? ' auf ' + acc.name : '') : catName(q); return `<div class="row" style="align-items:center"><span style="min-width:0;overflow-wrap:anywhere">${esc(n)}, ${q.type === 'income' ? '+' + eur(q.amount) : q.type === 'saving' ? eur(q.amount) : eur(-q.amount)}
     <span class="muted small" style="display:block">${RHYTHMS[q.every]}, nächstes Mal am ${nextDate(q).split('-').reverse().join('.')}${q.note ? '<br>' + esc(q.note) : ''}</span></span>
@@ -1173,9 +1355,10 @@ function removeEntry(id) {
   const e = state.entries.find(x => x.id === id); if (!e) return;
   const one = () => commitUndo({entries: state.entries.filter(x => x.id !== id)}, 'Eintrag gelöscht', leaveEdit);
   if (!activeRepeat(e)) return one();
-  askSeries('Eintrag löschen', 'Nur diesen Eintrag löschen', 'Diesen und alle späteren löschen', one, () => {
+  const deal = !!dealOf(e);
+  askSeries('Eintrag löschen', 'Nur diesen Eintrag löschen', deal ? 'Diesen und alle späteren löschen, Vertrag entfernen' : 'Diesen und alle späteren löschen', one, () => {
     commitUndo({repeats: state.repeats.map(q => q.id === e.rid ? {...q, ended:true} : q),
-      entries: state.entries.filter(x => x.id !== id && !(x.rid === e.rid && x.date > e.date))}, 'Wiederholung beendet', leaveEdit);
+      entries: state.entries.filter(x => x.id !== id && !(x.rid === e.rid && x.date > e.date))}, deal ? 'Vertrag entfernt' : 'Wiederholung beendet', leaveEdit);
   });
 }
 $('form').addEventListener('submit', ev => {
@@ -1198,6 +1381,7 @@ $('form').addEventListener('submit', ev => {
   const done = prev ? 'Änderungen gespeichert' : `${eur(amount)} ${{saving:'gespart', income:'eingenommen', expense:'eingetragen'}[e.type]}`;
   if (prev && prev.rid) e.rid = prev.rid;
 
+  if (active && active.contract) return finish({entries: put(state.entries)}, done);
   if (every === 'none') {
     if (!active) return finish({entries: put(state.entries)}, done);
     const end = endRepeat(prev.rid, prev.id); delete e.rid;
@@ -1252,6 +1436,99 @@ $('catForm').addEventListener('submit', ev => {
 $('catDel').onclick = () => {          // alte Einträge behalten Namen und Symbol, Unterkategorien werden eigenständig
   const id = catId; picked[type] = type === 'income' ? 'gehalt' : 'essen';
   $('catDlg').close(); commitUndo({cats: state.cats.map(c => c.id === id ? {...c, hidden:true} : c.parent === id ? {...c, parent:''} : c)}, 'Kategorie entfernt');
+};
+
+/* ═══════════ VERTRAG BEARBEITEN ═══════════ */
+let dealId = null, dealWas = '';
+const options = o => Object.entries(o).map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join('');
+const dayBefore = d => { const x = toDate(d); x.setDate(x.getDate() - 1); return isoDay(x); };
+const dealKind = name => Object.values(DEAL_KINDS).flat().find(k => k[0] === name);
+$('dealKind').innerHTML = '<option value="">Anderer Vertrag</option>' + Object.entries(DEAL_KINDS).map(([g, l]) => `<optgroup label="${g}">${l.map(k => `<option>${k[0]}</option>`).join('')}</optgroup>`).join('');
+$('dealEvery').innerHTML = options(RHYTHMS); $('dealAfter').innerHTML = options(AFTER);
+$('dealNotice').innerHTML = '<option value="">Keine Angabe</option>' + options(Object.fromEntries(Object.entries(NOTICES).map(([k, n]) => [k, n[0]])));
+$('dealKind').onchange = () => {
+  const k = dealKind($('dealKind').value), now = $('dealName').value.trim();
+  if (!now || dealKind(now)) $('dealName').value = k ? k[0] : '';
+  if (k) { $('dealCat').value = k[1]; $('dealEvery').value = k[2]; }
+  showDeal();
+};
+/* Öffnet einen Vertrag, eine Wiederholung zum Übernehmen oder ein leeres Blatt */
+function openDeal(id) {
+  const q = state.repeats.find(x => x.id === id && !x.ended), c = q && q.contract, cats = catsOf('expense');
+  dealId = q ? id : null;
+  $('dealTitle').textContent = c ? 'Vertrag bearbeiten' : q ? 'Als Vertrag übernehmen' : 'Vertrag hinzufügen';
+  $('dealKindField').hidden = !!q; $('dealKind').value = '';
+  const tops = Object.entries(cats).filter(([k, x]) => !x[3] && (!x[2] || q && (q.cat === k || cats[q.cat][3] === k)));
+  $('dealCat').innerHTML = tops.map(([k, x]) => `<option value="${k}">${esc(x[0])}</option>` + Object.entries(cats).filter(([j, y]) => y[3] === k && (!y[2] || q && q.cat === j)).map(([j, y]) => `<option value="${j}">${esc(x[0])}: ${esc(y[0])}</option>`).join('')).join('');
+  $('dealName').value = c ? c.name : q ? (q.note || catName(q)).slice(0, 40) : ''; $('dealAmount').value = q ? inputAmount(q.amount) : '';
+  $('dealEvery').value = q ? q.every : 'month'; $('dealCat').value = q ? q.cat : 'sonst';
+  $('dealNext').value = dealWas = q ? nextDue(q) || q.start : ''; $('dealNext').min = today().slice(0, 7) + '-01';
+  $('dealVendor').value = c ? c.vendor : ''; $('dealEnd').value = c ? c.end : ''; $('dealAfter').value = c ? c.after : 'year'; $('dealNotice').value = c ? c.notice : '';
+  $('dealNote').value = q ? q.note : '';
+  $('dealQuit').hidden = !c || !c.end || c.after === 'stop'; $('dealEnd2').hidden = !c;
+  showErr('dealErr'); showDeal(); $('dealDlg').showModal(); $('dealDlg').scrollTop = 0;
+}
+function showDeal() {
+  const end = $('dealEnd').value, after = $('dealAfter').value, amount = parseAmount($('dealAmount').value), every = $('dealEvery').value;
+  $('dealAfterField').hidden = !end; $('dealNoticeField').hidden = !end || after === 'stop';
+  const by = validDay(end) && cancelBy({end, after, notice:$('dealNotice').value});
+  $('dealInfo').textContent = [amount && every !== 'month' && `Das sind im Schnitt ${eur(Math.round(amount * PER_YEAR[every] / 12))} pro Monat.`,
+    by && `Kündigen bis ${shortDay(by.by)}. In den ${WARN_DAYS} Tagen davor siehst du beim Öffnen der App einen Hinweis. Verbindlich ist, was in deinem Vertrag steht.`].filter(Boolean).join(' ');
+}
+$('dealForm').addEventListener('input', showDeal);
+$('dealForm').addEventListener('submit', ev => {
+  ev.preventDefault();
+  const name = $('dealName').value.trim(), amount = parseAmount($('dealAmount').value), next = $('dealNext').value, end = $('dealEnd').value, every = $('dealEvery').value, cat = $('dealCat').value, note = $('dealNote').value.trim();
+  const fail = (msg, id) => { showErr('dealErr', msg); $(id).focus(); };
+  if (!name) return fail('Gib eine Bezeichnung ein.', 'dealName');
+  if (!amount) return fail('Gib einen Betrag über 0 € ein, zum Beispiel 89,90.', 'dealAmount');
+  if (!validDay(next)) return fail('Wähle das Datum der nächsten Abbuchung.', 'dealNext');
+  if (next !== dealWas && next < today().slice(0, 7) + '-01') return fail('Die nächste Abbuchung darf nicht vor diesem Monat liegen.', 'dealNext');
+  if (end && !validDay(end)) return fail('Das Ende der Laufzeit ist kein gültiges Datum.', 'dealEnd');
+  const after = end ? $('dealAfter').value : 'year';
+  if (end && after === 'stop' && end < today()) return fail('Der Vertrag ist schon zu Ende. Prüfe das Datum bei „Laufzeit bis“.', 'dealEnd');
+  const old = state.repeats.find(q => q.id === dealId);
+  if (activeDeals().some(q => q.id !== dealId && q.contract.name.toLowerCase() === name.toLowerCase())) return fail('Einen Vertrag mit diesem Namen gibt es schon.', 'dealName');
+  const contract = {name, vendor:$('dealVendor').value.trim(), end, after, notice:end && after !== 'stop' ? $('dealNotice').value : '', seen:old && old.contract ? old.contract.seen : ''};
+  const save = (change, msg) => { if (commitUndo(change, msg, () => $('dealDlg').close())) document.activeElement.blur(); };
+  const values = {every, amount, cat, note, type:'expense', contract};
+  /* Ändert eine vorhandene Wiederholung; bis gestern gebuchte Abbuchungen bleiben, wie sie sind */
+  const update = (q, was) => {
+    const sameDays = every === q.every && next === was, same = sameDays && amount === q.amount && cat === q.cat && note === q.note;
+    let change = {...q, ...values}, entries = state.entries;
+    if (!same) {
+      const from = next < today() ? next : today();
+      change = {...change, start:sameDays ? q.start : next, done:dayBefore(from > next ? from : next)};
+      /* Neuer Termin im selben Monat ersetzt den alten, statt ihn zu verdoppeln */
+      entries = entries.filter(e => e.rid !== q.id || e.date < from && (sameDays || every === 'week' || e.date.slice(0, 7) !== next.slice(0, 7)));
+    }
+    entries = entries.filter(e => e.rid !== q.id || e.date <= today() || !stopsBefore(change, e.date));
+    save({repeats: state.repeats.map(x => x.id === q.id ? change : x), entries}, q.contract ? 'Vertrag gespeichert' : 'Als Vertrag übernommen');
+  };
+  if (old) return update(old, dealWas);
+  const create = entry => {
+    const id = newId();
+    save({repeats: [...state.repeats, {...values, id, start:next, done:entry ? next : dayBefore(next), ended:false}], entries: entry ? state.entries.map(e => e.id === entry.id ? {...e, rid:id} : e) : state.entries}, 'Vertrag gespeichert');
+  };
+  /* Gibt es die Zahlung schon, wird sie auf Wunsch übernommen statt doppelt eingetragen */
+  const cats = catsOf('expense'), top = k => cats[k][3] || k, like = e => e.type === 'expense' && e.amount === amount && top(e.cat) === top(cat);
+  const twin = state.repeats.find(q => !q.ended && !q.contract && q.type === 'expense' && (like(q) || q.cat === cat && q.every === every));
+  if (twin) return askSeries('Gibt es diese Zahlung schon?', `Ja, „${twin.note || catName(twin)}“ (${eur(twin.amount)}, ${RHYTHMS[twin.every].toLowerCase()}) übernehmen`, 'Nein, zusätzlich anlegen', () => update(twin, nextDue(twin)), () => create());
+  const entry = state.entries.find(e => !e.rid && like(e) && e.date.slice(0, 7) === next.slice(0, 7));
+  if (entry) return askSeries('Ist diese Zahlung schon eingetragen?', `Ja, den Eintrag vom ${shortDay(entry.date)} verwenden`, 'Nein, zusätzlich eintragen', () => create(entry), () => create());
+  create();
+});
+$('dealQuit').onclick = () => {
+  const q = state.repeats.find(x => x.id === dealId), c = q.contract, t = cancelBy(c);
+  let end = c.end; for (let n = 1; end < today(); n++) end = occurrence(c.end, 'year', n);
+  if (t && t.end < end) end = t.end;
+  const change = {...q, contract:{...c, end, after:'stop', notice:''}};
+  commitUndo({repeats: state.repeats.map(x => x.id === q.id ? change : x), entries: state.entries.filter(e => e.rid !== q.id || e.date <= today() || e.date <= end)}, `Abbuchungen enden am ${shortDay(end)}`, () => $('dealDlg').close());
+};
+$('dealEnd2').onclick = () => {
+  const id = dealId, close = () => $('dealDlg').close();
+  askSeries('Vertrag entfernen', 'Bisherige Abbuchungen behalten', 'Alle Abbuchungen löschen', () => commitUndo(endRepeat(id), 'Vertrag entfernt', close),
+    () => commitUndo({repeats: state.repeats.map(q => q.id === id ? {...q, ended:true} : q), entries: state.entries.filter(e => e.rid !== id)}, 'Vertrag und Abbuchungen gelöscht', close));
 };
 
 /* ═══════════ SPARKONTEN & SCHLIESSFACH ═══════════ */
@@ -1659,6 +1936,11 @@ document.addEventListener('click', ev => {
     listBack = sheet ? listKind : null; startEdit(d.edit);
   }
   else if (d.list) openList(d.list);
+  else if (d.deals) { renderDeals(); $('dealsDlg').showModal(); $('dealsDlg').scrollTop = 0; }
+  else if ('deal' in d) openDeal(d.deal);
+  else if (d.hidedeal) commitUndo({repeats: state.repeats.map(q => q.id === d.hidedeal ? {...q, contract:{...q.contract, seen:cancelBy(q.contract).by}} : q)}, 'Hinweis ausgeblendet');
+  else if (d.cmp) { cmpMonth = d.cmp; renderCompare(); document.querySelector(`[data-cmp="${d.cmp}"]`).focus({preventScroll:true}); }
+  else if (d.cmpall) { cmpAll = !cmpAll; renderCompare(); document.querySelector('[data-cmpall]').focus({preventScroll:true}); }
   else if (d.span) { span = d.span; homeYear = +today().slice(0, 4); pieSel = null; renderHome(); }
   else if (d.endrep) commitUndo(endRepeat(d.endrep), 'Wiederholung beendet');
   else if (d.t) { if (commit({theme: d.t})) $('themeDlg').close(); }
