@@ -422,7 +422,9 @@ code{font:14px ui-monospace,Menlo,monospace;background:var(--fill);padding:1px 5
     <p class="grouphead">Freiwillige Angaben</p>
     <div class="card list">
       <div class="field"><label for="dealVendor">Anbieter</label><input id="dealVendor" maxlength="40" autocomplete="off" placeholder="Optional"></div>
-      <div class="field"><label for="dealEnd">Laufzeit bis</label><input id="dealEnd" type="date"></div>
+      <div class="field"><label for="dealSigned">Abgeschlossen am</label><input id="dealSigned" type="date"></div>
+      <div class="field"><label for="dealTerm">Laufzeit</label><select id="dealTerm"></select></div>
+      <div class="field" id="dealEndField"><label for="dealEnd">Laufzeit bis</label><input id="dealEnd" type="date"></div>
       <div class="field" id="dealAfterField"><label for="dealAfter">Danach</label><select id="dealAfter"></select></div>
       <div class="field" id="dealNoticeField"><label for="dealNotice">Kündigungsfrist</label><select id="dealNotice"></select></div>
       <div class="field"><label for="dealNote">Notiz</label><input id="dealNote" maxlength="120" autocomplete="off" placeholder="Optional"></div>
@@ -807,10 +809,16 @@ function endRepeat(rid, keepId) {
 
 /* ═══════════ VERTRÄGE ═══════════
    Ein Vertrag ist eine Wiederholung mit Zusatzangaben in "contract":
-   {name, vendor, end: Laufzeitende, after: was danach gilt, notice: Kündigungsfrist, seen: ausgeblendete Frist}.
+   {name, vendor, signed: Abschluss, term: Laufzeit, end: Laufzeitende (maßgeblich, auch von Hand änderbar), after: was danach gilt, notice: Kündigungsfrist, seen: ausgeblendete Frist}.
    Dadurch gibt es jede Abbuchung nur einmal. */
 const NOTICES = {w2:['2 Wochen', 'week', 2], m1:['1 Monat', 'month', 1], w6:['6 Wochen', 'week', 6], m2:['2 Monate', 'month', 2], m3:['3 Monate', 'month', 3], m6:['6 Monate', 'month', 6]};
 const AFTER = {year:'Verlängert sich um 1 Jahr', month:'Monatlich kündbar', stop:'Endet, keine Abbuchung mehr'};
+const TERMS = {12:'12 Monate', 24:'24 Monate', 36:'36 Monate', 48:'48 Monate', open:'Monatlich kündbar'};
+/* Letzter Tag der Laufzeit: 15.01.2027 plus 24 Monate endet am 14.01.2029 */
+function termEnd(signed, months) {
+  const d = occurrence(signed, 'month', +months);
+  return d.slice(8) === signed.slice(8) ? dayBefore(d) : d;
+}
 const PER_YEAR = {week:52, month:12, quarter:4, half:2, year:1}, WARN_DAYS = 30;
 /* Vorschläge: [Name, Kategorie, Zahlung] */
 const DEAL_KINDS = {
@@ -818,6 +826,7 @@ const DEAL_KINDS = {
   'Wohnen und Alltag': [['Miete', 'miete', 'month'], ['Strom', 'strom', 'month'], ['Internet', 'internet', 'month'], ['Rundfunkbeitrag', 'wohnen', 'quarter'], ['Handy', 'handy', 'month'], ['Streaming', 'streaming', 'month'], ['Fitnessstudio', 'fitness', 'month']]
 };
 const stopsBefore = (q, day) => !!q.contract && q.contract.after === 'stop' && !!q.contract.end && day > q.contract.end;
+const dayBefore = d => { const x = toDate(d); x.setDate(x.getDate() - 1); return isoDay(x); };
 const shortDay = d => d.split('-').reverse().join('.');
 /* Nächste Abbuchung ab heute; null = es kommt keine mehr */
 function nextDue(q) {
@@ -894,7 +903,7 @@ function clean(raw) {
       || !validDay(q.start) || q.start < '2000' || !validDay(q.done) || s.repeats.some(x => x.id === q.id)) continue;
     const c = q.type === 'expense' && q.contract && q.contract.name ? q.contract : null;
     s.repeats.push({id:q.id, every:q.every, start:q.start, done:q.done, ended:!!q.ended, type:q.type, amount:q.amount, ...labels(q, s, same),
-      ...(c ? {contract:{name:text(c.name, 40), vendor:text(c.vendor, 40), end:validDay(c.end) && c.end >= '2000' ? c.end : '', after:Object.hasOwn(AFTER, c.after) ? c.after : 'year', notice:Object.hasOwn(NOTICES, c.notice) ? c.notice : '', seen:validDay(c.seen) ? c.seen : ''}} : {})});
+      ...(c ? {contract:{name:text(c.name, 40), vendor:text(c.vendor, 40), signed:validDay(c.signed) && c.signed >= '1950' ? c.signed : '', term:Object.hasOwn(TERMS, c.term) ? String(c.term) : '', end:validDay(c.end) && c.end >= '1950' ? c.end : '', after:Object.hasOwn(AFTER, c.after) ? c.after : 'year', notice:Object.hasOwn(NOTICES, c.notice) ? c.notice : '', seen:validDay(c.seen) ? c.seen : ''}} : {})});
   }
   for (const e of raw.entries) {
     if (!e || !okAmt(e.amount) || !validDay(e.date) || !['expense','income','saving'].includes(e.type)) continue;
@@ -1161,7 +1170,7 @@ function renderDeals() {
   $('dealsBody').innerHTML = (list.length ? `<div class="card cost"><div><span class="muted small">Im Schnitt pro Monat</span><b class="num">${eur(Math.round(year / 12))}</b></div><div><span class="muted small">Pro Jahr</span><b class="num">${eur(year)}</b></div></div>
     <p class="grouphead">Nächste Abbuchungen</p><div class="card list">${list.map(({q, due}) => {
       const c = q.contract, by = cancelBy(c);
-      const sub = [due ? `${due === today() ? 'heute' : shortDay(due)}, ${RHYTHMS[q.every].toLowerCase()}` : 'keine Abbuchung mehr', c.vendor, c.after === 'stop' && c.end ? 'endet am ' + shortDay(c.end) : by ? 'kündigen bis ' + shortDay(by.by) : ''].filter(Boolean).join(' · ');
+      const sub = [due ? `${due === today() ? 'heute' : shortDay(due)}, ${RHYTHMS[q.every].toLowerCase()}` : 'keine Abbuchung mehr', c.vendor, c.after === 'stop' && c.end ? 'endet am ' + shortDay(c.end) : c.term === 'open' || c.after === 'month' && c.end && c.end < today() ? 'monatlich kündbar' : by ? 'kündigen bis ' + shortDay(by.by) : ''].filter(Boolean).join(' · ');
       return `<button class="entry" type="button" data-deal="${q.id}"><span class="ic">${svg(cats[q.cat][1], 21)}</span><span class="tx"><span>${esc(c.name)}</span><span class="muted small wraps">${esc(sub)}</span></span><b class="num">${eur(q.amount)}</b></button>`;
     }).join('')}</div>` : '<div class="card empty"><h2>Noch keine Verträge</h2><p class="muted">Lege einen neuen Vertrag an oder übernimm eine Wiederholung.</p></div>') +
     `<button class="primary" type="button" data-deal="">Vertrag hinzufügen</button>` +
@@ -1441,15 +1450,22 @@ $('catDel').onclick = () => {          // alte Einträge behalten Namen und Symb
 /* ═══════════ VERTRAG BEARBEITEN ═══════════ */
 let dealId = null, dealWas = '';
 const options = o => Object.entries(o).map(([k, n]) => `<option value="${k}">${esc(n)}</option>`).join('');
-const dayBefore = d => { const x = toDate(d); x.setDate(x.getDate() - 1); return isoDay(x); };
 const dealKind = name => Object.values(DEAL_KINDS).flat().find(k => k[0] === name);
 $('dealKind').innerHTML = '<option value="">Anderer Vertrag</option>' + Object.entries(DEAL_KINDS).map(([g, l]) => `<optgroup label="${g}">${l.map(k => `<option>${k[0]}</option>`).join('')}</optgroup>`).join('');
 $('dealEvery').innerHTML = options(RHYTHMS); $('dealAfter').innerHTML = options(AFTER);
+$('dealTerm').innerHTML = '<option value="">Keine Angabe</option>' + options(TERMS);
 $('dealNotice').innerHTML = '<option value="">Keine Angabe</option>' + options(Object.fromEntries(Object.entries(NOTICES).map(([k, n]) => [k, n[0]])));
 $('dealKind').onchange = () => {
   const k = dealKind($('dealKind').value), now = $('dealName').value.trim();
   if (!now || dealKind(now)) $('dealName').value = k ? k[0] : '';
   if (k) { $('dealCat').value = k[1]; $('dealEvery').value = k[2]; }
+  if (k && !$('dealEnd').value) $('dealAfter').value = DEAL_KINDS.Versicherungen.includes(k) ? 'year' : 'month';      // nur ein Vorschlag
+  showDeal();
+};
+/* Abschluss und Laufzeit ergeben das Ende. Danach darf man es von Hand ändern, zum Beispiel bei späterem Beginn. */
+$('dealSigned').onchange = $('dealTerm').onchange = () => {
+  const signed = $('dealSigned').value, term = $('dealTerm').value;
+  if (+term && validDay(signed) && signed >= '1950') $('dealEnd').value = termEnd(signed, term);
   showDeal();
 };
 /* Öffnet einen Vertrag, eine Wiederholung zum Übernehmen oder ein leeres Blatt */
@@ -1463,33 +1479,40 @@ function openDeal(id) {
   $('dealName').value = c ? c.name : q ? (q.note || catName(q)).slice(0, 40) : ''; $('dealAmount').value = q ? inputAmount(q.amount) : '';
   $('dealEvery').value = q ? q.every : 'month'; $('dealCat').value = q ? q.cat : 'sonst';
   $('dealNext').value = dealWas = q ? nextDue(q) || q.start : ''; $('dealNext').min = today().slice(0, 7) + '-01';
-  $('dealVendor').value = c ? c.vendor : ''; $('dealEnd').value = c ? c.end : ''; $('dealAfter').value = c ? c.after : 'year'; $('dealNotice').value = c ? c.notice : '';
+  $('dealVendor').value = c ? c.vendor : ''; $('dealSigned').value = c ? c.signed : ''; $('dealTerm').value = c ? c.term : ''; $('dealEnd').value = c ? c.end : ''; $('dealAfter').value = c ? c.after : 'year'; $('dealNotice').value = c ? c.notice : '';
   $('dealNote').value = q ? q.note : '';
-  $('dealQuit').hidden = !c || !c.end || c.after === 'stop'; $('dealEnd2').hidden = !c;
+  $('dealQuit').hidden = !c || !c.end && c.term !== 'open' || c.after === 'stop'; $('dealEnd2').hidden = !c;
   showErr('dealErr'); showDeal(); $('dealDlg').showModal(); $('dealDlg').scrollTop = 0;
 }
 function showDeal() {
-  const end = $('dealEnd').value, after = $('dealAfter').value, amount = parseAmount($('dealAmount').value), every = $('dealEvery').value;
-  $('dealAfterField').hidden = !end; $('dealNoticeField').hidden = !end || after === 'stop';
-  const by = validDay(end) && cancelBy({end, after, notice:$('dealNotice').value});
+  const signed = $('dealSigned').value, term = $('dealTerm').value, open = term === 'open', end = open ? '' : $('dealEnd').value, after = $('dealAfter').value, notice = $('dealNotice').value;
+  const amount = parseAmount($('dealAmount').value), every = $('dealEvery').value;
+  $('dealEndField').hidden = open; $('dealAfterField').hidden = !end; $('dealNoticeField').hidden = !end || after === 'stop';
+  const ok = validDay(end), by = ok && cancelBy({end, after, notice}), over = ok && end < today();
   $('dealInfo').textContent = [amount && every !== 'month' && `Das sind im Schnitt ${eur(Math.round(amount * PER_YEAR[every] / 12))} pro Monat.`,
-    by && `Kündigen bis ${shortDay(by.by)}. In den ${WARN_DAYS} Tagen davor siehst du beim Öffnen der App einen Hinweis. Verbindlich ist, was in deinem Vertrag steht.`].filter(Boolean).join(' ');
+    +term && !validDay(signed) && !end && 'Trage ein, wann du den Vertrag abgeschlossen hast. Dann rechnet die App das Ende der Laufzeit aus.',
+    +term && ok && validDay(signed) && end === termEnd(signed, term) && 'Das Ende ist ab dem Abschluss gerechnet. Beginnt dein Vertrag später, ändere „Laufzeit bis“.',
+    over && after === 'month' && `Die Laufzeit ist am ${shortDay(end)} abgelaufen. Seitdem ist der Vertrag monatlich kündbar.`,
+    ok && after !== 'stop' && !notice && !(over && after === 'month') && 'Wähle noch die Kündigungsfrist, dann weist dich die App rechtzeitig darauf hin.',
+    by && (by.end !== end ? `Die Laufzeit hat sich verlängert und geht jetzt bis ${shortDay(by.end)}. ` : '') + `Kündigen bis ${shortDay(by.by)}. In den ${WARN_DAYS} Tagen davor siehst du beim Öffnen der App einen Hinweis. Verbindlich ist, was in deinem Vertrag steht.`].filter(Boolean).join(' ');
 }
 $('dealForm').addEventListener('input', showDeal);
 $('dealForm').addEventListener('submit', ev => {
   ev.preventDefault();
-  const name = $('dealName').value.trim(), amount = parseAmount($('dealAmount').value), next = $('dealNext').value, end = $('dealEnd').value, every = $('dealEvery').value, cat = $('dealCat').value, note = $('dealNote').value.trim();
+  const name = $('dealName').value.trim(), amount = parseAmount($('dealAmount').value), next = $('dealNext').value, signed = $('dealSigned').value, term = $('dealTerm').value, end = term === 'open' ? '' : $('dealEnd').value, every = $('dealEvery').value, cat = $('dealCat').value, note = $('dealNote').value.trim();
   const fail = (msg, id) => { showErr('dealErr', msg); $(id).focus(); };
   if (!name) return fail('Gib eine Bezeichnung ein.', 'dealName');
   if (!amount) return fail('Gib einen Betrag über 0 € ein, zum Beispiel 89,90.', 'dealAmount');
   if (!validDay(next)) return fail('Wähle das Datum der nächsten Abbuchung.', 'dealNext');
   if (next !== dealWas && next < today().slice(0, 7) + '-01') return fail('Die nächste Abbuchung darf nicht vor diesem Monat liegen.', 'dealNext');
+  if (signed && (!validDay(signed) || signed < '1950')) return fail('Prüfe das Datum bei „Abgeschlossen am“.', 'dealSigned');
+  if (signed && end && end < signed) return fail('Das Ende der Laufzeit liegt vor dem Abschluss.', 'dealEnd');
   if (end && !validDay(end)) return fail('Das Ende der Laufzeit ist kein gültiges Datum.', 'dealEnd');
-  const after = end ? $('dealAfter').value : 'year';
+  const after = end ? $('dealAfter').value : term === 'open' ? 'month' : 'year';
   if (end && after === 'stop' && end < today()) return fail('Der Vertrag ist schon zu Ende. Prüfe das Datum bei „Laufzeit bis“.', 'dealEnd');
   const old = state.repeats.find(q => q.id === dealId);
   if (activeDeals().some(q => q.id !== dealId && q.contract.name.toLowerCase() === name.toLowerCase())) return fail('Einen Vertrag mit diesem Namen gibt es schon.', 'dealName');
-  const contract = {name, vendor:$('dealVendor').value.trim(), end, after, notice:end && after !== 'stop' ? $('dealNotice').value : '', seen:old && old.contract ? old.contract.seen : ''};
+  const contract = {name, vendor:$('dealVendor').value.trim(), signed, term, end, after, notice:end && after !== 'stop' ? $('dealNotice').value : '', seen:old && old.contract ? old.contract.seen : ''};
   const save = (change, msg) => { if (commitUndo(change, msg, () => $('dealDlg').close())) document.activeElement.blur(); };
   const values = {every, amount, cat, note, type:'expense', contract};
   /* Ändert eine vorhandene Wiederholung; bis gestern gebuchte Abbuchungen bleiben, wie sie sind */
@@ -1520,6 +1543,12 @@ $('dealForm').addEventListener('submit', ev => {
 });
 $('dealQuit').onclick = () => {
   const q = state.repeats.find(x => x.id === dealId), c = q.contract, t = cancelBy(c);
+  /* Ohne feststehendes Ende: erst eintragen lassen, bis wann der Vertrag noch läuft */
+  if (!c.end || c.after === 'month' && c.end < today()) {
+    $('dealTerm').value = ''; $('dealEnd').value = ''; $('dealAfter').value = 'stop'; showDeal();
+    $('dealInfo').textContent = 'Trage bei „Laufzeit bis“ ein, wann der Vertrag endet, und tippe auf Speichern. Danach bucht die App nichts mehr ab.';
+    $('dealEnd').focus(); return;
+  }
   let end = c.end; for (let n = 1; end < today(); n++) end = occurrence(c.end, 'year', n);
   if (t && t.end < end) end = t.end;
   const change = {...q, contract:{...c, end, after:'stop', notice:''}};
