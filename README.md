@@ -19,10 +19,10 @@ Alle Zahlen in den Bildern sind Beispieldaten.
 - **Monatsbudget**, das sich aus den eingetragenen Einnahmen berechnet
 - **Kategorien** mit Hauptgruppen und Unterkategorien, zum Beispiel Leasing, Kfz-Versicherung und Tanken / Laden unter Mobilität, eigene Namen und Symbole möglich
 - **Wiederholungen** für Gehalt, Miete, Abos oder Sparbeträge: wöchentlich, monatlich, vierteljährlich oder jährlich
-- **Verträge** in einem eigenen Reiter, zum Beispiel Versicherungen, Strom oder Handy: einmal eintragen, jede Abbuchung steht im fälligen Monat von selbst bei den Ausgaben. Dazu die Kosten pro Monat und Jahr und ein Hinweis in der App, bevor eine Kündigungsfrist endet
+- **Verträge** in einem eigenen Reiter, zum Beispiel Versicherungen, Strom oder Handy: einmal eintragen, jede Abbuchung steht im fälligen Monat von selbst bei den Ausgaben und ist im Verlauf schon vorher als geplant zu sehen. Dazu die Kosten pro Monat und Jahr und ein Hinweis in der App, bevor eine Kündigungsfrist endet
 - **Monatsvergleich**, insgesamt und je Kategorie. Der laufende Monat wird mit denselben Tagen des Vormonats verglichen
 - **Sparkonten** mit Zinsen und ein **Schließfach** für Wertgegenstände, bei Gold mit aktuellem Materialwert und Gewinn oder Verlust. Bekannte Goldmünzen wie Krügerrand und Maple Leaf sowie Barren lassen sich nach Größe und Anzahl auswählen
-- **Goldpreis** in Euro pro Gramm und Feinunze
+- **Goldpreis** in Euro pro Gramm und Feinunze, in der Jahresansicht als Diagramm
 - **Face-ID-Sperre** per Passkey, freiwillig
 - **Backup** als Datei exportieren und importieren
 - **Designs** in Hell, Dunkel und Rosa, dazu vier App-Icons
@@ -48,7 +48,7 @@ Updates lädt die App beim Öffnen. Siehst du eine Neuerung noch nicht, schließ
 - Alle Einträge liegen nur im Speicher der App auf deinem Gerät. Es gibt kein Konto und keinen Server für deine Daten.
 - **Löschst du die App vom Home-Bildschirm, sind auch die Daten weg.** Exportiere deshalb regelmäßig ein Backup über die Einstellungen.
 - Daten und Backup-Dateien sind nicht verschlüsselt. Die Face-ID-Sperre verdeckt nur die Anzeige. Trage keine PINs oder Passwörter ein.
-- Für den Goldpreis fragt die App [gold-api.com](https://gold-api.com) ab, ersatzweise [CoinGecko](https://www.coingecko.com). Finanzdaten werden dabei nicht übertragen.
+- Für den Goldpreis fragt die App [gold-api.com](https://gold-api.com) ab, ersatzweise [CoinGecko](https://www.coingecko.com). Den Jahresverlauf lädt sie von [frankfurter.dev](https://frankfurter.dev). Finanzdaten werden dabei nicht übertragen.
 - In der App läuft kein Besucherzähler. Nur die [Anleitungsseite](https://bodi-marian.github.io/finanzmanager/anleitung/) zählt Besuche und Klicks auf den Knopf zur App, mit [GoatCounter](https://www.goatcounter.com/help/privacy) und ohne Cookies.
 - Die App rechnet Zinsen vor Steuern. Der Goldwert ist der reine Materialwert und kein Ankaufspreis.
 

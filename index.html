@@ -188,6 +188,11 @@ nav [aria-current]{color:var(--accent)}
 .fold .val{font-weight:600;text-align:right;white-space:nowrap}
 .fold .chev{color:var(--ink2);transition:transform .2s}.fold[aria-expanded=true] .chev{transform:rotate(90deg)}
 .fold+*{margin-top:10px}
+.goldchart{max-width:100%;overflow:visible;touch-action:pan-y;cursor:crosshair}
+.goldchart text{font-size:12px;fill:var(--ink2)}.goldchart line{stroke:var(--line)}
+.goldchart path{fill:none;stroke:var(--gold);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.goldchart .area{fill:var(--gold);fill-opacity:.12;stroke:none}
+#goldMark line{stroke:var(--ink2)}#goldMark circle{fill:var(--gold);stroke:var(--card);stroke-width:2}
 /* Verträge */
 .alert{border:1.5px solid var(--gold)}
 .alert .row{align-items:center;padding-top:10px}
@@ -308,6 +313,7 @@ code{font:14px ui-monospace,Menlo,monospace;background:var(--fill);padding:1px 5
           <p class="err" id="formErr" role="alert" hidden></p>
         </div>
         <div class="card" id="catCard">
+          <p class="err" id="catErr" role="alert" style="margin:0 2px 12px" hidden></p>
           <div class="cats" id="cats" role="radiogroup" aria-label="Kategorie"></div>
           <p class="muted small" id="catHint" style="margin-top:12px" hidden></p>
           <div class="subs" id="subs" role="radiogroup" aria-label="Unterkategorie"></div>
@@ -560,6 +566,7 @@ code{font:14px ui-monospace,Menlo,monospace;background:var(--fill);padding:1px 5
       <li><a href="https://www.coingecko.com/en/coins/pax-gold" target="_blank" rel="noopener">CoinGecko</a>: PAX Gold (PAXG). Ein Token steht für eine Feinunze Gold, der Kurs kann leicht vom Spotpreis abweichen.</li>
     </ol>
     <p>Sind beide nicht erreichbar, siehst du den zuletzt geladenen Preis oder einen gekennzeichneten Beispielwert.</p>
+    <p>Die Tageskurse für das Diagramm in der Jahresansicht kommen von <a href="https://frankfurter.dev" target="_blank" rel="noopener">frankfurter.dev</a>.</p>
   </div>
   <div class="card help small">
     <h2>GoldAPI anbinden</h2>
@@ -1026,14 +1033,14 @@ function gainText(value, paid) {
 const goldTime = () => new Date(gold.at).toLocaleString('de-DE', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit'});
 
 /* ═══════════ ANZEIGE ═══════════ */
-let view = 'home', logMonth = today().slice(0, 7), editId = null, type = 'expense', picked = {expense:'essen', income:'gehalt'}, pieSel = null, span = 'month', homeYear = +today().slice(0, 4), shownDay = today();
+let view = 'home', logMonth = today().slice(0, 7), editId = null, type = 'expense', picked = {expense:null, income:null}, pieSel = null, span = 'month', homeYear = +today().slice(0, 4), shownDay = today();
 /* Einklappbare Karten der Übersicht, anfangs zu. Gilt nur für dieses Gerät und steht deshalb nicht im Backup. */
 const FOLD_KEY = 'finanzmanager.offen';
 let folds = {};
 try { folds = Object(JSON.parse(localStorage.getItem(FOLD_KEY))); } catch (_) {}
 /* Kopfzeile zum Auf- und Zuklappen; zu: mit wichtigster Zahl, auf: mit Inhalt */
-function fold(key, title, sub, val, body) {
-  const open = folds[key] === true;
+function fold(key, title, sub, val, body, start = false) {
+  const open = typeof folds[key] === 'boolean' ? folds[key] : start;
   return `<button class="fold" type="button" data-fold="${key}" aria-expanded="${open}"><span class="tx"><strong>${title}</strong>${!open && sub ? `<span class="muted small">${sub}</span>` : ''}</span>${open ? '' : `<span class="val num">${val}</span>`}<span class="chev">${svg(ICON.right, 18)}</span></button>${open ? `<div>${body}</div>` : ''}`;
 }
 const TITLES = {home:'Übersicht', deals:'Verträge', add:'Eintragen', log:'Verlauf', acc:'Sparkonten'};
@@ -1088,9 +1095,8 @@ function renderHome() {
       <div class="row small muted num" style="justify-content:flex-start;gap:18px;margin-top:6px">
         <span class="key" style="--c:var(--spent)">Ausgaben</span><span class="key" style="--c:var(--saved)">Sparen</span></div>`;
   }
-  const spentToday = sum(t.list.filter(e => e.date === day), 'expense');
   const row = (kind, label, v) => `<button class="row" type="button" data-list="${kind}"><span>${label}</span><b class="num">${eur(v)}</b>${svg(ICON.right, 16)}</button>`, im = year ? 'im Jahr' : 'im Monat';
-  $('stats').innerHTML = row('income', 'Einnahmen ' + im, t.income) + (year ? '' : row('today', 'Ausgaben heute', spentToday)) + row('expense', 'Ausgaben ' + im, t.spent) + row('saving', 'Gespart ' + im, t.saved);
+  $('stats').innerHTML = row('income', 'Einnahmen ' + im, t.income) + row('expense', 'Ausgaben ' + im, t.spent) + row('saving', 'Gespart ' + im, t.saved);
   renderPie(t); renderCompare(); renderAlerts();
 
   const g = state.goal, all = sum(state.entries.filter(e => e.date <= day), 'saving');   // geplante Sparbeträge zählen noch nicht
@@ -1099,6 +1105,7 @@ function renderHome() {
   if (g.target) $('goal').innerHTML = fold('goal', `Sparziel${g.name ? ': ' + esc(g.name) : ''}`, '', reached + ' %', `
     <div class="meter" style="margin:12px 0 8px" role="img" aria-label="${reached} Prozent vom Sparziel erreicht"><i class="v" style="width:${Math.min(100, all / g.target * 100)}%"></i></div>
     <p class="muted small num">${reached} %, ${eur(all)} von ${eur(g.target)} gespart${all >= g.target ? '. Ziel erreicht!' : ''}</p>`);
+  renderGold();
 }
 
 /* Tortendiagramm: fünf größte Kategorien, der Rest als "Weitere". Die Liste darunter zeigt alle Werte. */
@@ -1210,6 +1217,16 @@ function renderDeals() {
 
 /* Farbe der Beträge: Einnahmen grün, Sparen blau, Ausgaben rot */
 const TONES = {income:'inc', saving:'sv', expense:'neg'};
+/* Abbuchungen aus Verträgen in einem künftigen Monat: nur berechnet, nicht gespeichert. Bis zum Ende des laufenden Monats trägt fillRepeats sie ein. */
+function plannedDeals(month) {
+  if (month <= today().slice(0, 7)) return [];
+  const end = monthEnd(month), list = [];
+  for (const q of activeDeals()) for (let n = 0, d; (d = occurrence(q.start, q.every, n)) <= end; n++) {
+    if (stopsBefore(q, d)) break;
+    if (d.startsWith(month) && d > q.done) list.push({rid:q.id, plan:true, type:q.type, amount:q.amount, date:d, note:q.note, cat:q.cat});
+  }
+  return list;
+}
 /* Einträge nach Tagen gruppiert, neueste zuerst */
 function entryGroups(list) {
   const day = today();
@@ -1223,7 +1240,7 @@ function entryGroups(list) {
       days[d].slice().reverse().map(e => {
         const cats = catsOf(e.type), tone = TONES[e.type], c = cats ? cats[e.cat] : ['Gespart', ICON.saving], acc = e.acc && state.accounts.find(a => a.id === e.acc);
         const rep = activeRepeat(e), deal = e.type === 'expense' && dealOf(e), sub = [deal ? deal.name !== c[0] && c[0] : c[3] && cats[c[3]][0], acc && acc.name, rep && RHYTHMS[rep.every], e.note].filter(Boolean).join(' · ');
-        return `<button class="entry" type="button" data-edit="${e.id}"><span class="ic ${e.type === 'expense' ? '' : tone}">${svg(c[1], 21)}</span>
+        return `<button class="entry" type="button" ${e.plan ? `data-deal="${e.rid}"` : `data-edit="${e.id}"`}><span class="ic ${e.type === 'expense' ? '' : tone}">${svg(c[1], 21)}</span>
           <span class="tx"><span>${esc(deal ? deal.name : c[0])}</span>${sub ? `<span class="muted small">${esc(sub)}</span>` : ''}</span>
           <b class="num ${tone}">${e.type === 'income' ? '+' + eur(e.amount) : e.type === 'saving' ? eur(e.amount) : eur(-e.amount)}</b></button>`;
       }).join('') + '</div>';
@@ -1232,10 +1249,10 @@ function entryGroups(list) {
 /* Liste aus der Übersicht: nur eine Art von Einträgen im gewählten Zeitraum */
 let listKind = null, listBack = null;
 function renderList() {
-  const t = periodTotals(), kind = listKind, type = kind === 'today' ? 'expense' : kind;
-  const list = t.list.filter(e => e.type === type && (kind !== 'today' || e.date === today()));
-  const name = {income:'Einnahmen', expense:'Ausgaben', today:'Ausgaben heute', saving:'Gespart'}[kind];
-  $('listTitle').textContent = kind === 'today' ? name : `${name} ${span === 'year' ? '' : 'im '}${periodName()}`;
+  const t = periodTotals(), type = listKind;
+  const list = t.list.filter(e => e.type === type);
+  const name = {income:'Einnahmen', expense:'Ausgaben', saving:'Gespart'}[type];
+  $('listTitle').textContent = `${name} ${span === 'year' ? '' : 'im '}${periodName()}`;
   $('listBody').innerHTML = `<div class="card row"><span>Gesamt</span><b class="num" style="font-size:22px">${eur(sum(list, type))}</b></div>` +
     (list.length ? '<p class="muted small" style="margin:0 4px 4px">Tippe auf einen Eintrag, um ihn zu ändern.</p>' + entryGroups(list) : '<p class="muted" style="margin:4px 4px 12px">Noch keine Einträge.</p>') +
     `<button class="second" type="button" data-go="add" data-as="${type}">${{income:'Einnahme', expense:'Ausgabe', saving:'Sparbetrag'}[type]} eintragen</button>`;
@@ -1248,20 +1265,21 @@ function leaveEdit() {
 }
 
 function renderLog() {
-  const t = totals(logMonth), day = today();
+  const t = totals(logMonth), plan = plannedDeals(logMonth), planned = sum(plan, 'expense');
   $('monthName').textContent = monthLabel(logMonth);
   $('logSum').hidden = !t.list.length;
   $('logSum').innerHTML = (t.income ? `<div class="row"><span>Eingenommen</span><b class="num inc">${eur(t.income)}</b></div>` : '') + `<div class="row"><span>Gespart</span><b class="num sv">${eur(t.saved)}</b></div>
     <div class="row"><span>Ausgegeben</span><b class="num neg">${eur(t.spent)}</b></div>` +
-    (t.budget ? `<div class="row"><span>Übrig</span><b class="num ${t.left < 0 ? 'neg' : ''}">${eur(t.left)}</b></div>` : '');
-  if (!t.list.length) {
+    (planned ? `<div class="row"><span>Geplant aus Verträgen</span><b class="num neg">${eur(planned)}</b></div>` : '') +
+    (t.budget ? `<div class="row"><span>Übrig</span><b class="num ${t.left < planned ? 'neg' : ''}">${eur(t.left - planned)}</b></div>` : '');
+  if (!t.list.length && !plan.length) {
     $('log').innerHTML = `<div class="card empty"><h2>Keine Einträge</h2><p class="muted">Im ${esc(monthLabel(logMonth))} hast du nichts eingetragen.</p><button class="primary" type="button" data-go="add">Eintrag hinzufügen</button></div>`;
     return;
   }
   $('log').innerHTML = [['income', 'Einnahmen', t.income], ['saving', 'Gespart', t.saved], ['expense', 'Ausgaben', t.spent]].map(([k, name, v]) => {
     const list = t.list.filter(e => e.type === k);
     return list.length ? `<section class="kind" aria-label="${name}"><h2 class="row"><span>${name}</span><span class="num ${TONES[k]}">${eur(v)}</span></h2>${entryGroups(list)}</section>` : '';
-  }).join('');
+  }).join('') + (plan.length ? `<section class="kind" aria-label="Geplant aus Verträgen"><h2 class="row"><span>Geplant aus Verträgen</span><span class="num neg">${eur(planned)}</span></h2><p class="muted small" style="margin:4px 4px 0">Wird im fälligen Monat von selbst eingetragen.</p>${entryGroups(plan)}</section>` : '');
 }
 function renderForm() {
   const cats = catsOf(type), chosen = picked[type];
@@ -1269,13 +1287,14 @@ function renderForm() {
   $('catCard').hidden = !cats;
   $('cats').classList.toggle('three', type === 'income');
   const tile = (attr, icon, name) => `<button type="button" ${attr}>${svg(icon)}<span class="nm ${name.length >= 12 ? 'tight' : ''}">${esc(name)}</span></button>`;
-  const top = cats && (cats[chosen][3] || chosen);
+  const top = cats && chosen && (cats[chosen][3] || chosen);
   $('cats').innerHTML = !cats ? '' : Object.entries(cats).filter(([k, c]) => !c[3] && (!c[2] || k === top))
     .map(([k, c]) => tile(`role="radio" aria-checked="${k === top}" data-cat="${k}"`, c[1], c[0])).join('');
+  if (!cats || chosen) showErr('catErr');
   $('catHint').textContent = type === 'expense' && CAT_HINTS[top] || ''; $('catHint').hidden = !$('catHint').textContent;
   /* Einkauf bleibt ein Betrag ohne Unterteilung, außer jemand hat eigene Unterkategorien */
-  $('subs').hidden = type !== 'expense' || top === 'sonst' || top === 'einkauf' && !Object.entries(cats).some(([k, c]) => c[3] === top && (!c[2] || k === chosen));
-  if (type === 'expense') {
+  $('subs').hidden = type !== 'expense' || !top || top === 'sonst' || top === 'einkauf' && !Object.entries(cats).some(([k, c]) => c[3] === top && (!c[2] || k === chosen));
+  if (type === 'expense' && top) {
     const subs = Object.entries(cats).filter(([k, c]) => c[3] === top && (!c[2] || k === chosen));
     $('subs').innerHTML = (subs.length ? [[top, ['Allgemein', cats[top][1]]], ...subs].map(([k, c]) => `<button type="button" role="radio" aria-checked="${k === chosen}" data-sub="${k}">${svg(c[1], 18)}<span>${esc(c[0])}</span></button>`).join('') : '') +
       `<button type="button" id="newSub" data-newsub="${top}">+ Unterkategorie</button>`;
@@ -1375,7 +1394,7 @@ function toast(msg, action, fn) {
 /* ═══════════ EINTRAGEN ═══════════ */
 function showErr(id, msg) { $(id).textContent = msg || ''; $(id).hidden = !msg; }
 function resetForm() {
-  editId = null; type = 'expense'; $('repeat').value = 'none'; $('acc').value = ''; $('amount').value = ''; $('note').value = ''; $('date').value = today(); showErr('formErr');
+  editId = null; type = 'expense'; picked = {expense:null, income:null}; showErr('catErr'); $('repeat').value = 'none'; $('acc').value = ''; $('amount').value = ''; $('note').value = ''; $('date').value = today(); showErr('formErr');
 }
 function startEdit(id) {
   const e = state.entries.find(x => x.id === id); if (!e) return;
@@ -1410,6 +1429,7 @@ $('form').addEventListener('submit', ev => {
   ev.preventDefault();
   const amount = parseAmount($('amount').value), date = $('date').value;
   if (!amount) { showErr('formErr', 'Gib einen Betrag über 0 € ein, zum Beispiel 12,50.'); $('amount').focus(); return; }
+  if (type !== 'saving' && !picked[type]) { showErr('formErr'); showErr('catErr', type === 'income' ? 'Wähle aus, woher das Geld kommt.' : 'Wähle aus, wofür du das Geld ausgegeben hast.'); $('catCard').scrollIntoView({block:'center'}); $('cats').querySelector('button').focus({preventScroll:true}); return; }
   if (!validDay(date)) { showErr('formErr', 'Wähle ein Datum aus.'); $('date').focus(); return; }
   const e = {id: editId || newId(), type, amount, date, note: $('note').value.trim(), cat: type === 'saving' ? null : picked[type]};
   if (type === 'saving' && $('acc').value) e.acc = $('acc').value;
@@ -1476,10 +1496,10 @@ $('catForm').addEventListener('submit', ev => {
   if (twin && !twin[1][2]) { showErr('catErr', 'Diese Kategorie gibt es schon.'); $('catName').focus(); return; }
   const id = catId || (twin && state.cats.some(x => x.id === twin[0]) ? twin[0] : 'c' + newId()), c = {id, type, name, icon:catIcon, hidden:false, parent};   // entfernte Kategorie gleichen Namens lebt wieder auf
   if (!commit({cats: state.cats.some(x => x.id === id) ? state.cats.map(x => x.id === id ? c : x) : [...state.cats, c]})) return;
-  picked[type] = id; renderForm(); $('catDlg').close();
+  picked[type] = id; showErr('catErr'); renderForm(); $('catDlg').close();
 });
 $('catDel').onclick = () => {          // alte Einträge behalten Namen und Symbol, Unterkategorien werden eigenständig
-  const id = catId; picked[type] = type === 'income' ? 'gehalt' : 'essen';
+  const id = catId; picked[type] = null;
   $('catDlg').close(); commitUndo({cats: state.cats.map(c => c.id === id ? {...c, hidden:true} : c.parent === id ? {...c, parent:''} : c)}, 'Kategorie entfernt');
 };
 
@@ -1943,7 +1963,83 @@ async function refreshGold(force) {
   renderGold(); renderAcc();
   if ($('itemDlg').open) previewItem();
 }
+/* Goldpreis im Jahr: Tageskurse über frankfurter.dev (frei, ohne Key). Wird nur in der Jahresansicht geladen und auf dem Gerät gemerkt. */
+const GOLD_YEAR_KEY = 'finanzmanager.goldjahr';
+let goldYears = {}, goldYearBusy = null, goldYearFailed = 0;
+try { goldYears = Object(JSON.parse(localStorage.getItem(GOLD_YEAR_KEY))); } catch (_) {}
+/* Laufendes Jahr: die letzten 12 Monate, sonst das gewählte Kalenderjahr */
+function goldRange() {
+  const day = today(), now = +day.slice(0, 4);
+  if (homeYear > now) return null;
+  if (homeYear < now) return {key:String(homeYear), from:homeYear + '-01-01', to:homeYear + '-12-31', name:'im Jahr ' + homeYear};
+  const d = toDate(day); d.setFullYear(d.getFullYear() - 1);
+  return {key:'jetzt', from:isoDay(d), to:day, name:'letzte 12 Monate'};
+}
+async function loadGoldYear(w) {
+  if (goldYearBusy || Date.now() - goldYearFailed < 60000) return;
+  goldYearBusy = w.key;
+  const ctl = new AbortController(), timer = setTimeout(() => ctl.abort(), 9000);
+  try {
+    const r = await fetch(`https://api.frankfurter.dev/v2/rates?base=XAU&quotes=EUR&from=${w.from}&to=${w.to}`, {signal: ctl.signal});
+    if (!r.ok) throw new Error('HTTP ' + r.status);
+    const rows = (await r.json()).filter(x => x.base === 'XAU' && x.quote === 'EUR' && validDay(x.date) && x.date >= w.from && x.date <= w.to && Number.isFinite(x.rate) && x.rate > 0)
+      .sort((a, b) => a.date < b.date ? -1 : 1).map(x => [x.date, Math.round(x.rate / OZ_GRAMS * 100) / 100]);
+    if (rows.length < 30) throw new Error('Zu wenige Kurse');
+    goldYears[w.key] = {to:w.to, rows};
+    for (const k of Object.keys(goldYears).filter(k => k !== 'jetzt' && k !== w.key).slice(5)) delete goldYears[k];
+    try { localStorage.setItem(GOLD_YEAR_KEY, JSON.stringify(goldYears)); } catch (_) {}
+  } catch (e) { goldYearFailed = Date.now(); console.warn('Goldpreis im Jahr:', e.message); }
+  finally { clearTimeout(timer); goldYearBusy = null; }
+  if (span === 'year') renderGold();
+}
+const goldNow = () => { const w = goldRange(), x = w && goldYears[w.key]; return x && Array.isArray(x.rows) && x.rows.length > 1 ? x : null; };
+function renderGoldYear() {
+  const w = goldRange(), x = goldNow();
+  if (w && (!x || x.to !== w.to)) loadGoldYear(w);
+  $('gold').hidden = !w;
+  if (!w) return;
+  if (!x) {
+    $('gold').innerHTML = fold('goldYear', 'Goldpreis', goldYearBusy ? 'wird geladen' : 'gerade nicht abrufbar', '', `<p class="muted">${goldYearBusy ? 'Kursverlauf wird geladen.' : 'Der Kursverlauf ist gerade nicht abrufbar.'}</p>` +
+      (goldYearBusy ? '' : '<button class="linkbtn" style="margin:2px -4px -10px" type="button" data-goldyear="1">Erneut versuchen</button>'), true);
+    return;
+  }
+  const rows = x.rows, vals = rows.map(r => r[1]), first = vals[0], last = vals[vals.length - 1], low = Math.min(...vals), high = Math.max(...vals), pct = (last / first - 1) * 100;
+  const change = Math.abs(pct) < .05 ? 'unverändert' : Math.abs(pct).toLocaleString('de-DE', {maximumFractionDigits:1}) + ' % ' + (pct > 0 ? 'höher' : 'niedriger');
+  /* Maße in echten Pixeln, damit die Schrift auf jedem Bildschirm gleich groß bleibt */
+  const W = Math.min(innerWidth, 560) - 68, H = 170, L = 44, T = 10, B = 24, step = [1, 2, 5, 10, 20, 25, 50, 100, 200, 500].find(n => (high - low) / n <= 3) || 1000;
+  const lo = Math.floor(low / step) * step, hi = Math.max(lo + step, Math.ceil(high / step) * step);
+  const at = d => (toDate(d) - toDate(rows[0][0])) / (toDate(rows[rows.length - 1][0]) - toDate(rows[0][0]));
+  const X = d => L + at(d) * (W - L - 6), Y = v => T + (hi - v) / (hi - lo) * (H - T - B);
+  let grid = '', ticks = '';
+  for (let v = lo; v <= hi; v += step) grid += `<line x1="${L}" x2="${W}" y1="${Y(v).toFixed(1)}" y2="${Y(v).toFixed(1)}"/><text x="0" y="${(Y(v) + 4).toFixed(1)}">${v.toLocaleString('de-DE')} €</text>`;
+  for (let m = shiftMonth(rows[0][0].slice(0, 7), rows[0][0].endsWith('-01') ? 0 : 1); m + '-01' <= rows[rows.length - 1][0]; m = shiftMonth(m, 3)) if (X(m + '-01') < W - 24) ticks += `<text x="${X(m + '-01').toFixed(1)}" y="${H - 4}">${toDate(m).toLocaleDateString('de-DE', {month:'short'})}</text>`;
+  const line = rows.map(r => X(r[0]).toFixed(1) + ' ' + Y(r[1]).toFixed(1)).join('L');
+  const stat = (name, v) => `<div><span class="muted small">${name}</span><b class="num">${eurFmt.format(v)}</b></div>`;
+  $('gold').innerHTML = fold('goldYear', 'Goldpreis', w.name, change, `<p class="muted small">Pro Gramm, ${w.name}</p>
+    <p class="num" id="goldRead" style="margin:6px 0"></p>
+    <svg id="goldChart" class="goldchart" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="Goldpreis pro Gramm, ${w.name}: am Anfang ${eurFmt.format(first)}, am Ende ${eurFmt.format(last)}, ${change}">
+      ${grid}${ticks}<path class="area" d="M${X(rows[0][0]).toFixed(1)} ${H - B}L${line}V${H - B}Z"/><path d="M${line}"/>
+      <g id="goldMark"><line y1="${T}" y2="${H - B}"/><circle r="4.5"/></g></svg>
+    <div class="cost" style="margin-top:10px">${stat('Tiefster Kurs', low)}${stat('Höchster Kurs', high)}</div>
+    <p class="muted small" style="margin-top:8px">Seit dem ${shortDay(rows[0][0])} ${change}. Tageskurse über <a href="https://frankfurter.dev" target="_blank" rel="noopener">frankfurter.dev</a>, sie können leicht vom Live-Preis abweichen.</p>`, true);
+  const chart = $('goldChart'); if (!chart) return;
+  const show = i => {
+    const [d, v] = rows[i], g = $('goldMark'), px = X(d).toFixed(1);
+    $('goldRead').innerHTML = `<strong>${eurFmt.format(v)}</strong> <span class="muted small">am ${shortDay(d)}</span>`;
+    g.children[0].setAttribute('x1', px); g.children[0].setAttribute('x2', px); g.children[1].setAttribute('cx', px); g.children[1].setAttribute('cy', Y(v).toFixed(1));
+  };
+  const pick = ev => {
+    const px = ev.clientX - chart.getBoundingClientRect().left; let best = 0;
+    rows.forEach((r, i) => { if (Math.abs(X(r[0]) - px) < Math.abs(X(rows[best][0]) - px)) best = i; });
+    show(best);
+  };
+  chart.onpointerdown = chart.onpointermove = pick;
+  chart.onpointerleave = ev => { if (ev.pointerType === 'mouse') show(rows.length - 1); };
+  show(rows.length - 1);
+}
 function renderGold() {
+  if (span === 'year') return renderGoldYear();
+  $('gold').hidden = false;
   const g = gold || GOLD_FALLBACK, example = !gold;
   const when = new Date(g.at).toLocaleString('de-DE', {day:'numeric', month:'short', hour:'2-digit', minute:'2-digit', ...(example ? {year:'numeric'} : {})});
   const loading = example && goldBusy;
@@ -1983,8 +2079,8 @@ document.addEventListener('click', ev => {
     const sheet = b.closest('dialog'); if (sheet) sheet.close();
     listBack = null; if (d.month) logMonth = d.month;
     go(d.go); if (d.as) { type = d.as; renderForm(); } }
-  else if (d.type) { type = d.type; renderForm(); }
-  else if (d.cat) { picked[type] = d.cat; renderForm(); document.querySelector(`[data-cat=${d.cat}]`).focus(); }
+  else if (d.type) { showErr('catErr'); type = d.type; renderForm(); }
+  else if (d.cat) { picked[type] = d.cat; showErr('catErr'); renderForm(); document.querySelector(`[data-cat=${d.cat}]`).focus(); }
   else if (d.sub) { picked.expense = d.sub; renderForm(); document.querySelector(`[data-sub=${d.sub}]`).focus(); }
   else if (d.newsub) openCat(null, d.newsub);
   else if (d.icon) { catIcon = d.icon; renderIcons(); document.querySelector(`[data-icon=${d.icon}]`).focus(); }
@@ -2003,7 +2099,8 @@ document.addEventListener('click', ev => {
     listBack = sheet ? listKind : null; startEdit(d.edit);
   }
   else if (d.list) openList(d.list);
-  else if (d.fold) { folds[d.fold] = !folds[d.fold]; try { localStorage.setItem(FOLD_KEY, JSON.stringify(folds)); } catch (_) {} renderHome(); renderGold(); document.querySelector(`[data-fold=${d.fold}]`).focus({preventScroll:true}); }
+  else if (d.goldyear) { goldYearFailed = 0; renderGold(); }
+  else if (d.fold) { folds[d.fold] = !document.querySelector(`[data-fold=${d.fold}]`).matches('[aria-expanded=true]'); try { localStorage.setItem(FOLD_KEY, JSON.stringify(folds)); } catch (_) {} renderHome(); document.querySelector(`[data-fold=${d.fold}]`).focus({preventScroll:true}); }
   else if ('deal' in d) openDeal(d.deal);
   else if (d.travel) {
     const ids = activeDeals().filter(q => q.cat === 'reiseschutz').map(q => q.id), move = x => ({...x, cat:'reisen'});
