@@ -19,8 +19,8 @@ Alle Zahlen in den Bildern sind Beispieldaten.
 - **Monatsbudget**, das sich aus den eingetragenen Einnahmen berechnet
 - **Kategorien** mit Hauptgruppen und Unterkategorien, zum Beispiel Leasing, Kfz-Versicherung und Tanken / Laden unter Mobilität, eigene Namen und Symbole möglich
 - **Wiederholungen** für Gehalt, Miete, Abos oder Sparbeträge: wöchentlich, monatlich, vierteljährlich oder jährlich
-- **Verträge** in einem eigenen Reiter, zum Beispiel Versicherungen, Strom oder Handy: einmal eintragen, jede Abbuchung steht im fälligen Monat von selbst bei den Ausgaben und ist im Verlauf schon vorher als geplant zu sehen. Dazu die Kosten pro Monat und Jahr und ein Hinweis in der App, bevor eine Kündigungsfrist endet
-- **Monatsvergleich**, insgesamt und je Kategorie. Der laufende Monat wird mit denselben Tagen des Vormonats verglichen
+- **Verträge** in einem eigenen Reiter, zum Beispiel Versicherungen, Strom oder Handy: einmal eintragen, jede Abbuchung steht im fälligen Monat von selbst bei den Ausgaben und ist in den Umsätzen schon vorher als geplant zu sehen. Dazu die Kosten pro Monat und Jahr und ein Hinweis in der App, bevor eine Kündigungsfrist endet
+- **Monatsvergleich** in den Umsätzen, insgesamt und je Kategorie. Der laufende Monat wird mit denselben Tagen des Vormonats verglichen
 - **Sparkonten** mit Zinsen und ein **Schließfach** für Wertgegenstände, bei Gold mit aktuellem Materialwert und Gewinn oder Verlust. Bekannte Goldmünzen wie Krügerrand und Maple Leaf sowie Barren lassen sich nach Größe und Anzahl auswählen
 - **Goldpreis** in Euro pro Gramm und Feinunze, in der Jahresansicht als Diagramm
 - **Face-ID-Sperre** per Passkey, freiwillig

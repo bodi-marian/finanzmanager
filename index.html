@@ -127,7 +127,7 @@ input[type=date]::-webkit-date-and-time-value{text-align:right}
 .danger{color:var(--danger)}
 .err{color:var(--danger);font-size:15px;margin:8px 2px 0}
 
-/* Verlauf */
+/* Umsätze */
 .month{display:flex;align-items:center;justify-content:space-between;margin-bottom:12px}
 .month strong{font-size:19px}
 .day{display:flex;justify-content:space-between;padding:10px 4px 7px;font-size:15px;color:var(--ink2)}
@@ -199,7 +199,7 @@ nav [aria-current]{color:var(--accent)}
 .alert .row>button:first-child{flex:1;min-width:0;min-height:44px;padding:0;text-align:left}
 .cost{display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .cost b{display:block;font-size:clamp(21px,6.4vw,26px);letter-spacing:-.025em;white-space:nowrap}
-/* Vergleich mit Vormonaten */
+/* Monatsvergleich in den Umsätzen */
 .bars{display:flex;align-items:flex-start;gap:4px;margin:14px 0 4px}
 .bars button{flex:1 1 0;min-width:0;max-width:84px;padding:0;font-size:12px;color:var(--ink2);text-align:center}
 .bars .col{display:flex;flex-direction:column;justify-content:flex-end;align-items:center;height:132px;color:var(--ink);border-bottom:1px solid var(--line)}
@@ -292,7 +292,6 @@ code{font:14px ui-monospace,Menlo,monospace;background:var(--fill);padding:1px 5
       <div class="card" id="hero"></div>
       <div class="card stats" id="stats"></div>
       <div class="card" id="pie" hidden></div>
-      <div class="card" id="compare" hidden></div>
       <div class="card" id="months" hidden></div>
       <div class="card" id="goal"></div>
       <div class="card" id="gold" aria-live="polite"></div>
@@ -342,6 +341,7 @@ code{font:14px ui-monospace,Menlo,monospace;background:var(--fill);padding:1px 5
         <button class="iconbtn" id="nextM" type="button" aria-label="Nächster Monat"></button>
       </div>
       <div class="card stats" id="logSum"></div>
+      <div class="card" id="compare" hidden></div>
       <div id="log"></div>
     </section>
 
@@ -1043,7 +1043,7 @@ function fold(key, title, sub, val, body, start = false) {
   const open = typeof folds[key] === 'boolean' ? folds[key] : start;
   return `<button class="fold" type="button" data-fold="${key}" aria-expanded="${open}"><span class="tx"><strong>${title}</strong>${!open && sub ? `<span class="muted small">${sub}</span>` : ''}</span>${open ? '' : `<span class="val num">${val}</span>`}<span class="chev">${svg(ICON.right, 18)}</span></button>${open ? `<div>${body}</div>` : ''}`;
 }
-const TITLES = {home:'Übersicht', deals:'Verträge', add:'Eintragen', log:'Verlauf', acc:'Sparkonten'};
+const TITLES = {home:'Übersicht', deals:'Verträge', add:'Eintragen', log:'Umsätze', acc:'Sparkonten'};
 
 const periodTotals = () => span === 'year' ? yearTotals(homeYear) : totals(today().slice(0, 7));
 const periodName = () => span === 'year' ? String(homeYear) : new Date().toLocaleDateString('de-DE', {month:'long'});
@@ -1097,7 +1097,7 @@ function renderHome() {
   }
   const row = (kind, label, v) => `<button class="row" type="button" data-list="${kind}"><span>${label}</span><b class="num">${eur(v)}</b>${svg(ICON.right, 16)}</button>`, im = year ? 'im Jahr' : 'im Monat';
   $('stats').innerHTML = row('income', 'Einnahmen ' + im, t.income) + row('expense', 'Ausgaben ' + im, t.spent) + row('saving', 'Gespart ' + im, t.saved);
-  renderPie(t); renderCompare(); renderAlerts();
+  renderPie(t); renderAlerts();
 
   const g = state.goal, all = sum(state.entries.filter(e => e.date <= day), 'saving');   // geplante Sparbeträge zählen noch nicht
   $('goal').hidden = !g.target;
@@ -1146,7 +1146,7 @@ function renderPie(t) {
 
 /* ═══════════ VERGLEICH MIT VORMONATEN ═══════════
    Der laufende Monat zählt nur bis heute und wird mit denselben Tagen des Vormonats verglichen. */
-let cmpMonth = null, cmpAll = false;
+let cmpAll = false;
 const monthOnly = m => toDate(m).toLocaleDateString('de-DE', {month:'long'});
 const monthEnd = m => isoDay(new Date(+m.slice(0, 4), +m.slice(5), 0));
 function spentBy(month, until) {
@@ -1163,16 +1163,16 @@ function diffText(now, was, short) {
 }
 function renderCompare() {
   const box = $('compare'), day = today(), now = day.slice(0, 7), dates = state.entries.filter(e => e.type === 'expense' && e.date <= day).map(e => e.date).sort();
-  box.hidden = span === 'year' || !state.entries.length;
+  const first = dates.length ? dates[0].slice(0, 7) : now, m = logMonth;
+  box.hidden = !state.entries.length || m > now || m < first;                    // nur Monate, zu denen es Ausgaben geben kann
   if (box.hidden) return;
-  const first = dates.length ? dates[0].slice(0, 7) : now;
   if (first >= now) {
     box.innerHTML = fold('compare', 'Monatsvergleich', 'ab ' + esc(monthOnly(shiftMonth(now, 1))), '', `<p class="muted">Noch gibt es keinen Vormonat. Ab ${esc(monthOnly(shiftMonth(now, 1)))} siehst du hier, ob du mehr oder weniger ausgibst als im ${esc(monthOnly(now))}. Du kannst auch ältere Ausgaben mit ihrem Datum nachtragen.</p>`);
     return;
   }
-  const months = []; for (let n = -5; n <= 0; n++) { const m = shiftMonth(now, n); if (m >= first) months.push(m); }
-  if (!months.includes(cmpMonth)) cmpMonth = now;
-  const m = cmpMonth, prev = shiftMonth(m, -1), part = m === now && day !== monthEnd(m);
+  /* Sechs Monate bis heute; liegt der gewählte weiter zurück, sechs Monate bis zu ihm */
+  const months = [], until6 = m >= shiftMonth(now, -5) ? now : m; for (let n = -5; n <= 0; n++) { const x = shiftMonth(until6, n); if (x >= first) months.push(x); }
+  const prev = shiftMonth(m, -1), part = m === now && day !== monthEnd(m);
   const prevEnd = monthEnd(prev), until = m === now ? day : monthEnd(m), prevUntil = part && prev + day.slice(7) < prevEnd ? prev + day.slice(7) : prevEnd;
   const a = spentBy(m, until), b = spentBy(prev, prevUntil), sums = months.map(x => spentBy(x, x === now ? day : monthEnd(x)).all), max = Math.max(...sums, 1);
   const bars = months.map((x, i) => `<button type="button" data-cmp="${x}" aria-pressed="${x === m}" class="${x === now && day !== monthEnd(now) ? 'open' : ''}" aria-label="${esc(monthLabel(x))}${x === now ? ' bis heute' : ''}: ${eur(sums[i])}"><span class="col"><span class="num">${Math.round(sums[i] / 100).toLocaleString('de-DE')} €</span><i style="height:${(sums[i] / max * 104).toFixed(1)}px"></i></span>${toDate(x).toLocaleDateString('de-DE', {month:'short'})}${x === now ? '<small>bis heute</small>' : ''}</button>`).join('');
@@ -1187,9 +1187,7 @@ function renderCompare() {
       (cmpAll ? rows : rows.slice(0, 4)).map(([k, x, y]) => `<div class="diff">${svg(cats[k][1], 20)}<span class="tx"><span>${esc(cats[k][0])}</span><span class="small">${diffText(x, y)}</span></span><b class="num">${eur(x)}<span class="muted small" style="display:block;font-weight:400">vorher ${eur(y)}</span></b></div>`).join('') +
       (rows.length > 4 ? `<button class="linkbtn" style="margin:0 -4px -8px" type="button" data-cmpall="1" aria-expanded="${cmpAll}">${cmpAll ? 'Weniger anzeigen' : 'Alle Kategorien anzeigen'}</button>` : '');
   }
-  /* Zugeklappt: immer der laufende Monat gegen dieselben Tage des Vormonats */
-  const last = shiftMonth(now, -1), lastEnd = monthEnd(last), same = day !== monthEnd(now) && last + day.slice(7) < lastEnd ? last + day.slice(7) : lastEnd;
-  box.innerHTML = fold('compare', 'Monatsvergleich', `bis heute, gegenüber ${esc(monthOnly(last))}`, diffText(spentBy(now, day).all, spentBy(last, same).all, true), `<p class="muted small">Ausgaben, tippe auf einen Monat.</p><div class="bars" role="group" aria-label="Monat wählen">${bars}</div>${body}`);
+  box.innerHTML = fold('compare', 'Monatsvergleich', m === first ? 'erster Monat mit Ausgaben' : `${part ? 'bis heute, ' : ''}gegenüber ${esc(before)}`, m === first ? '' : diffText(a.all, b.all, true), `<p class="muted small">Ausgaben, tippe auf einen Monat.</p><div class="bars" role="group" aria-label="Monat wählen">${bars}</div>${body}`);
 }
 
 /* ═══════════ VERTRÄGE: ANZEIGE ═══════════ */
@@ -1266,7 +1264,7 @@ function leaveEdit() {
 
 function renderLog() {
   const t = totals(logMonth), plan = plannedDeals(logMonth), planned = sum(plan, 'expense');
-  $('monthName').textContent = monthLabel(logMonth);
+  $('monthName').textContent = monthLabel(logMonth); renderCompare();
   $('logSum').hidden = !t.list.length;
   $('logSum').innerHTML = (t.income ? `<div class="row"><span>Eingenommen</span><b class="num inc">${eur(t.income)}</b></div>` : '') + `<div class="row"><span>Gespart</span><b class="num sv">${eur(t.saved)}</b></div>
     <div class="row"><span>Ausgegeben</span><b class="num neg">${eur(t.spent)}</b></div>` +
@@ -2100,14 +2098,14 @@ document.addEventListener('click', ev => {
   }
   else if (d.list) openList(d.list);
   else if (d.goldyear) { goldYearFailed = 0; renderGold(); }
-  else if (d.fold) { folds[d.fold] = !document.querySelector(`[data-fold=${d.fold}]`).matches('[aria-expanded=true]'); try { localStorage.setItem(FOLD_KEY, JSON.stringify(folds)); } catch (_) {} renderHome(); document.querySelector(`[data-fold=${d.fold}]`).focus({preventScroll:true}); }
+  else if (d.fold) { folds[d.fold] = !document.querySelector(`[data-fold=${d.fold}]`).matches('[aria-expanded=true]'); try { localStorage.setItem(FOLD_KEY, JSON.stringify(folds)); } catch (_) {} renderHome(); renderLog(); document.querySelector(`[data-fold=${d.fold}]`).focus({preventScroll:true}); }
   else if ('deal' in d) openDeal(d.deal);
   else if (d.travel) {
     const ids = activeDeals().filter(q => q.cat === 'reiseschutz').map(q => q.id), move = x => ({...x, cat:'reisen'});
     commitUndo({repeats: state.repeats.map(q => ids.includes(q.id) ? move(q) : q), entries: state.entries.map(e => ids.includes(e.rid) && e.cat === 'reiseschutz' ? move(e) : e)}, 'Nach Reisen verschoben');
   }
   else if (d.hidedeal) commitUndo({repeats: state.repeats.map(q => q.id === d.hidedeal ? {...q, contract:{...q.contract, seen:cancelBy(q.contract).by}} : q)}, 'Hinweis ausgeblendet');
-  else if (d.cmp) { cmpMonth = d.cmp; renderCompare(); document.querySelector(`[data-cmp="${d.cmp}"]`).focus({preventScroll:true}); }
+  else if (d.cmp) { logMonth = d.cmp; renderLog(); document.querySelector(`[data-cmp="${d.cmp}"]`).focus({preventScroll:true}); }
   else if (d.cmpall) { cmpAll = !cmpAll; renderCompare(); document.querySelector('[data-cmpall]').focus({preventScroll:true}); }
   else if (d.span) { span = d.span; homeYear = +today().slice(0, 4); pieSel = null; renderHome(); }
   else if (d.endrep) commitUndo(endRepeat(d.endrep), 'Wiederholung beendet');
