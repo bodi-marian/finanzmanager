@@ -47,6 +47,7 @@ Updates lädt die App beim Öffnen. Siehst du eine Neuerung noch nicht, schließ
 - **Löschst du die App vom Home-Bildschirm, sind auch die Daten weg.** Exportiere deshalb regelmäßig ein Backup über die Einstellungen.
 - Daten und Backup-Dateien sind nicht verschlüsselt. Die Face-ID-Sperre verdeckt nur die Anzeige. Trage keine PINs oder Passwörter ein.
 - Für den Goldpreis fragt die App [gold-api.com](https://gold-api.com) ab, ersatzweise [CoinGecko](https://www.coingecko.com). Finanzdaten werden dabei nicht übertragen.
+- In der App läuft kein Besucherzähler. Nur die [Anleitungsseite](https://bodi-marian.github.io/finanzmanager/anleitung/) zählt Besuche und Klicks auf den Knopf zur App, mit [GoatCounter](https://www.goatcounter.com/help/privacy) und ohne Cookies.
 - Die App rechnet Zinsen vor Steuern. Der Goldwert ist der reine Materialwert und kein Ankaufspreis.
 
 ## Feedback
