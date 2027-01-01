@@ -1047,12 +1047,14 @@ const TITLES = {home:'Übersicht', deals:'Verträge', add:'Eintragen', log:'Ums�
 
 const periodTotals = () => span === 'year' ? yearTotals(homeYear) : totals(today().slice(0, 7));
 const periodName = () => span === 'year' ? String(homeYear) : new Date().toLocaleDateString('de-DE', {month:'long'});
+/* Was vom Budget bleibt: laufend „Noch verfügbar“, abgeschlossen „Übrig“, im Minus „Überzogen“ (dann ohne Minuszeichen) */
+const leftName = (left, past) => left < 0 ? 'Überzogen' : past ? 'Übrig' : 'Noch verfügbar';
 function yearHero(t) {
-  const big = eur(t.budget ? t.left : t.spent), now = today(), last = t.months.length ? t.months[t.months.length - 1].m : '';
+  const big = eur(t.budget ? Math.abs(t.left) : t.spent), now = today(), last = t.months.length ? t.months[t.months.length - 1].m : '';
   if (!t.list.length) return `<h2>Keine Einträge</h2><p class="muted" style="margin-top:4px">Für ${homeYear} hast du nichts eingetragen.</p>`;
   const used = t.spent + t.saved, base = Math.max(t.budget, used), pct = Math.round(used / t.budget * 100);
   const until = now.startsWith(homeYear + '-') && last <= now.slice(0, 7) ? `Stand bis Ende ${new Date().toLocaleDateString('de-DE', {month:'long'})}.` : '';
-  return `<h2>${t.budget ? 'Übrig im Jahr' : 'Ausgaben im Jahr'} ${homeYear}</h2>
+  return `<h2>${t.budget ? leftName(t.left, homeYear < +now.slice(0, 4)) : 'Ausgaben'} im Jahr ${homeYear}</h2>
     <p class="hero-num num ${t.budget && t.left < 0 ? 'neg' : ''} ${big.length > 11 ? 'long' : ''}">${big}</p>
     <p class="muted small">${t.budget ? until : 'Für dieses Jahr sind keine Einnahmen eingetragen.'}</p>` + (!t.budget ? '' : `
     <div class="meter" role="img" aria-label="${pct} Prozent vom Jahresbudget verbraucht">${t.spent ? `<i class="s" style="width:${t.spent / base * 100}%"></i>` : ''}${t.saved ? `<i class="v" style="width:${t.saved / base * 100}%"></i>` : ''}</div>
@@ -1079,11 +1081,11 @@ function renderHome() {
       <button class="second" type="button" data-open="settings">Festes Budget festlegen</button>`;
   } else {
     const used = t.spent + t.saved, pct = used / t.budget * 100, base = Math.max(t.budget, used);
-    const txt = eur(t.left);
-    const hint = t.left < 0 ? 'Du liegst über deinem Budget.'
+    const txt = eur(Math.abs(t.left)), planned = t.list.some(e => e.date > day && e.type !== 'income');
+    const hint = t.left < 0 ? 'Du liegst über deinem Budget' + (planned ? ', Geplantes ist schon mitgerechnet.' : '.')
       : daysLeft === 1 ? 'Heute ist der letzte Tag des Monats.'
-      : `Das sind ${eur(Math.floor(t.left / daysLeft))} pro Tag bis Monatsende.`;
-    $('hero').innerHTML = `<div class="row"><h2>Übrig am Monatsende</h2><span class="muted small">${esc(now.toLocaleDateString('de-DE', {month:'long'}))}</span></div>
+      : `${eur(Math.floor(t.left / daysLeft))} pro Tag bis Monatsende${planned ? ', Geplantes ist schon abgezogen' : ''}.`;
+    $('hero').innerHTML = `<div class="row"><h2>${leftName(t.left)}</h2><span class="muted small">${esc(now.toLocaleDateString('de-DE', {month:'long'}))}</span></div>
       <p class="hero-num num ${t.left < 0 ? 'neg' : ''} ${txt.length > 11 ? 'long' : ''}">${txt}</p>
       <p class="muted small">${hint}</p>
       <div class="meter" role="img" aria-label="${Math.round(pct)} Prozent vom Monatsbudget verbraucht">
@@ -1269,7 +1271,7 @@ function renderLog() {
   $('logSum').innerHTML = (t.income ? `<div class="row"><span>Eingenommen</span><b class="num inc">${eur(t.income)}</b></div>` : '') + `<div class="row"><span>Gespart</span><b class="num sv">${eur(t.saved)}</b></div>
     <div class="row"><span>Ausgegeben</span><b class="num neg">${eur(t.spent)}</b></div>` +
     (planned ? `<div class="row"><span>Geplant aus Verträgen</span><b class="num neg">${eur(planned)}</b></div>` : '') +
-    (t.budget ? `<div class="row"><span>Übrig</span><b class="num ${t.left < planned ? 'neg' : ''}">${eur(t.left - planned)}</b></div>` : '');
+    (t.budget ? `<div class="row"><span>${leftName(t.left - planned, logMonth < today().slice(0, 7))}</span><b class="num ${t.left < planned ? 'neg' : ''}">${eur(Math.abs(t.left - planned))}</b></div>` : '');
   if (!t.list.length && !plan.length) {
     $('log').innerHTML = `<div class="card empty"><h2>Keine Einträge</h2><p class="muted">Im ${esc(monthLabel(logMonth))} hast du nichts eingetragen.</p><button class="primary" type="button" data-go="add">Eintrag hinzufügen</button></div>`;
     return;

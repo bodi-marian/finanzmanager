@@ -15,7 +15,7 @@ Alle Zahlen in den Bildern sind Beispieldaten.
 
 ## Funktionen
 
-- **Übersicht** für Monat und Jahr: was übrig ist, was ausgegeben und gespart wurde, dazu ein Tortendiagramm nach Kategorien
+- **Übersicht** für Monat und Jahr: was noch verfügbar ist, was ausgegeben und gespart wurde, dazu ein Tortendiagramm nach Kategorien
 - **Monatsbudget**, das sich aus den eingetragenen Einnahmen berechnet
 - **Kategorien** mit Hauptgruppen und Unterkategorien, zum Beispiel Leasing, Kfz-Versicherung und Tanken / Laden unter Mobilität, eigene Namen und Symbole möglich
 - **Wiederholungen** für Gehalt, Miete, Abos oder Sparbeträge: wöchentlich, monatlich, vierteljährlich oder jährlich
