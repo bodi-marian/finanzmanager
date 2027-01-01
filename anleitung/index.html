@@ -41,6 +41,14 @@ video{display:block;height:min(62vh,640px);height:min(62svh,640px);max-width:100
 :focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .hint{background:var(--card);border-radius:20px;padding:16px 18px;margin-top:16px;font-size:15px;color:var(--ink2)}
 .hint b{color:var(--ink)}
+.tour{margin-top:26px}
+.tour h2{font-size:21px;letter-spacing:-.01em}
+.tour>p{color:var(--ink2);font-size:15px;margin-top:4px}
+.shots{display:flex;gap:14px;overflow-x:auto;scroll-snap-type:x mandatory;scroll-padding:16px;margin:12px -16px 0;padding:2px 16px 12px;list-style:none;-webkit-overflow-scrolling:touch}
+.shots li{flex:0 0 62%;max-width:250px;scroll-snap-align:start}
+.shots img{display:block;width:100%;height:auto;aspect-ratio:390/844;border-radius:20px;box-shadow:0 0 0 1px rgb(128 128 140/.3)}
+.shots b{display:block;margin-top:10px}
+.shots span{display:block;font-size:15px;color:var(--ink2)}
 .privacy{margin:16px 2px 0;font-size:14px;color:var(--ink2)}
 .privacy a,.privacy span{color:var(--accent)}
 .privacy summary{list-style:none;cursor:pointer;padding:10px 0}
@@ -61,6 +69,18 @@ button{font:inherit;font-weight:600;color:var(--accent);background:none;border:0
   <p><b>Installieren klappt am besten in Safari.</b> Hat sich diese Seite in einer anderen App geöffnet, kopiere den Link und füge ihn in Safari ein.</p>
   <button type="button" id="copy">Link kopieren</button>
 </div>
+<section class="tour" aria-labelledby="tour">
+  <h2 id="tour">Das kann die App</h2>
+  <p>Wische nach links für mehr. Alle Zahlen sind Beispiele.</p>
+  <ul class="shots" tabindex="0" aria-label="Bilder der App">
+    <li><img src="../docs/app/uebersicht.jpg" width="780" height="1688" loading="lazy" alt="Übersicht der App mit Beispieldaten"><b>Übersicht</b><span>Was noch verfügbar ist und wohin dein Geld geht.</span></li>
+    <li><img src="../docs/app/vertraege.jpg" width="780" height="1688" loading="lazy" alt="Verträge der App mit Beispieldaten"><b>Verträge</b><span>Einmal eintragen, jede Abbuchung steht von selbst im richtigen Monat.</span></li>
+    <li><img src="../docs/app/eintragen.jpg" width="780" height="1688" loading="lazy" alt="Eintragen der App mit Beispieldaten"><b>Eintragen</b><span>Betrag eingeben, Kategorie antippen, fertig.</span></li>
+    <li><img src="../docs/app/umsaetze.jpg" width="780" height="1688" loading="lazy" alt="Umsätze der App mit Beispieldaten"><b>Umsätze</b><span>Alle Einträge nach Monat, mit Vergleich zum Vormonat.</span></li>
+    <li><img src="../docs/app/sparkonten.jpg" width="780" height="1688" loading="lazy" alt="Sparkonten der App mit Beispieldaten"><b>Sparkonten</b><span>Erspartes mit Zinsen und Wertsachen wie Gold.</span></li>
+    <li><img src="../docs/app/jahr.jpg" width="780" height="1688" loading="lazy" alt="Jahresansicht der App mit Beispieldaten"><b>Jahresansicht</b><span>Das ganze Jahr und der Goldpreis als Diagramm.</span></li>
+  </ul>
+</section>
 <details class="privacy">
   <summary>Diese Seite zählt Besuche ohne Cookies. In der App wird nichts gezählt. <span>Mehr dazu</span></summary>
   <p>Gezählt werden Besuche dieser Seite und Klicks auf „Weiter zur App“, mit dem Dienst <a href="https://www.goatcounter.com/help/privacy">GoatCounter</a>. Erfasst werden dabei auch Herkunftsseite, Browser, System, Sprache, Bildschirmbreite und Land. Deine IP-Adresse nutzt GoatCounter nur kurz, um das Land und wiederholte Besuche zu erkennen, und speichert sie nicht.</p>

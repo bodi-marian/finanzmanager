@@ -9,23 +9,35 @@
   <a href="https://bodi-marian.github.io/finanzmanager/anleitung/"><strong>Video ansehen und App installieren</strong></a>
 </p>
 
-![Vier Ansichten der App mit Beispieldaten: Übersicht, Tortendiagramm, Sparkonten und das Formular im rosa Design](docs/vorschau.png)
+<p align="center">
+  <img src="docs/app/uebersicht.jpg" width="31%" alt="Übersicht der App mit Beispieldaten">
+  <img src="docs/app/vertraege.jpg" width="31%" alt="Verträge der App mit Beispieldaten">
+  <img src="docs/app/umsaetze.jpg" width="31%" alt="Umsätze der App mit Beispieldaten">
+</p>
 
 Alle Zahlen in den Bildern sind Beispieldaten.
 
 ## Funktionen
 
+Unten in der App gibt es fünf Reiter: Übersicht, Verträge, Eintragen, Umsätze und Sparkonten.
+
 - **Übersicht** für Monat und Jahr: was noch verfügbar ist, was ausgegeben und gespart wurde, dazu ein Tortendiagramm nach Kategorien
 - **Monatsbudget**, das sich aus den eingetragenen Einnahmen berechnet
-- **Kategorien** mit Hauptgruppen und Unterkategorien, zum Beispiel Leasing, Kfz-Versicherung und Tanken / Laden unter Mobilität, eigene Namen und Symbole möglich
+- **Kategorien** zum Antippen: Unter Einkauf gehört der ganze Kassenzettel aus Supermarkt oder Drogerie, unter Shopping Kleidung, Elektronik und Möbel. Unterkategorien gibt es zum Beispiel für Leasing, Kfz-Versicherung und Tanken / Laden unter Mobilität, dazu eigene Kategorien mit Namen und Symbol
 - **Wiederholungen** für Gehalt, Miete, Abos oder Sparbeträge: wöchentlich, monatlich, vierteljährlich oder jährlich
-- **Verträge** in einem eigenen Reiter, zum Beispiel Versicherungen, Strom oder Handy: einmal eintragen, jede Abbuchung steht im fälligen Monat von selbst bei den Ausgaben und ist in den Umsätzen schon vorher als geplant zu sehen. Dazu die Kosten pro Monat und Jahr und ein Hinweis in der App, bevor eine Kündigungsfrist endet
-- **Monatsvergleich** in den Umsätzen, insgesamt und je Kategorie. Der laufende Monat wird mit denselben Tagen des Vormonats verglichen
+- **Verträge**, zum Beispiel Versicherungen, Strom oder Handy: einmal eintragen, jede Abbuchung steht im fälligen Monat von selbst bei den Ausgaben und ist in den Umsätzen schon vorher als geplant zu sehen. Dazu die Kosten pro Monat und Jahr und ein Hinweis in der App, bevor eine Kündigungsfrist endet
+- **Umsätze** nach Monat, gegliedert in Einnahmen, Gespartes und Ausgaben, mit **Monatsvergleich** insgesamt und je Kategorie. Der laufende Monat wird mit denselben Tagen des Vormonats verglichen
 - **Sparkonten** mit Zinsen und ein **Schließfach** für Wertgegenstände, bei Gold mit aktuellem Materialwert und Gewinn oder Verlust. Bekannte Goldmünzen wie Krügerrand und Maple Leaf sowie Barren lassen sich nach Größe und Anzahl auswählen
 - **Goldpreis** in Euro pro Gramm und Feinunze, in der Jahresansicht als Diagramm
 - **Face-ID-Sperre** per Passkey, freiwillig
 - **Backup** als Datei exportieren und importieren
 - **Designs** in Hell, Dunkel und Rosa, dazu vier App-Icons
+
+<p align="center">
+  <img src="docs/app/eintragen.jpg" width="31%" alt="Eintragen der App mit Beispieldaten">
+  <img src="docs/app/sparkonten.jpg" width="31%" alt="Sparkonten der App mit Beispieldaten">
+  <img src="docs/app/jahr.jpg" width="31%" alt="Jahresansicht der App mit Beispieldaten">
+</p>
 
 ## Auf dem iPhone installieren
 
